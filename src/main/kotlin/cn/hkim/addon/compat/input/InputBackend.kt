@@ -1,26 +1,15 @@
 package cn.hkim.addon.compat.input
 
-import cn.hkim.addon.Hkim
 import com.mojang.blaze3d.platform.InputConstants
-//? if 26.2 {
-import org.lwjgl.glfw.GLFW
-//? } else {
-/*import org.lwjgl.sdl.SDLClipboard
+import org.lwjgl.sdl.SDLClipboard
 import org.lwjgl.sdl.SDLMouse
 import org.lwjgl.sdl.SDLScancode
-*///? }
 
 /**
- * Version specific input backend. Stonecutter keeps one branch:
- *  - 26.2: GLFW
- *  - 26.3+: SDL3
+ * Input backend backed by SDL3 (Minecraft 26.3+).
  */
 internal object InputBackend {
-    //? if 26.2 {
-    val KEY_NONE = GLFW.GLFW_KEY_UNKNOWN
-    //? } else {
-    //val KEY_NONE = SDLScancode.SDL_SCANCODE_UNKNOWN
-    //? }
+    val KEY_NONE = SDLScancode.SDL_SCANCODE_UNKNOWN
 
     val KEY_ESCAPE = InputConstants.KEY_ESCAPE
     val KEY_TAB = InputConstants.KEY_TAB
@@ -57,19 +46,11 @@ internal object InputBackend {
 
     fun isKeyDown(keyCode: Int): Boolean {
         if (keyCode == KEY_NONE) return false
-        //? if 26.2 {
-        return GLFW.glfwGetKey(Hkim.mc.window.handle(), keyCode) == GLFW.GLFW_PRESS
-        //? } else {
-        //return InputConstants.isKeyDown(keyCode)
-        //? }
+        return InputConstants.isKeyDown(keyCode)
     }
 
     fun isMouseButtonDown(button: Int): Boolean {
-        //? if 26.2 {
-        if (button !in 0..7) return false
-        return GLFW.glfwGetMouseButton(Hkim.mc.window.handle(), button) == GLFW.GLFW_PRESS
-        //? } else {
-        /*val mask = when (button) {
+        val mask = when (button) {
             SDLMouse.SDL_BUTTON_LEFT -> SDLMouse.SDL_BUTTON_LMASK
             SDLMouse.SDL_BUTTON_MIDDLE -> SDLMouse.SDL_BUTTON_MMASK
             SDLMouse.SDL_BUTTON_RIGHT -> SDLMouse.SDL_BUTTON_RMASK
@@ -78,7 +59,6 @@ internal object InputBackend {
             else -> return false
         }
         return SDLMouse.nSDL_GetMouseState(0L, 0L) and mask != 0
-        *///? }
     }
 
     fun mouseButton(button: Int): MouseButton = when (button) {
@@ -91,28 +71,16 @@ internal object InputBackend {
     }
 
     fun isKeyboard(key: InputConstants.Key): Boolean {
-        //? if 26.2 {
-        return key.type == InputConstants.Type.KEYSYM || key.type == InputConstants.Type.SCANCODE
-        //? } else {
-        //return key.type == InputConstants.Type.KEYBOARD
-        //? }
+        return key.type == InputConstants.Type.KEYBOARD
     }
 
     fun shiftPressed(modifiers: Int): Boolean {
-        //? if 26.2 {
-        return modifiers and GLFW.GLFW_MOD_SHIFT != 0
-        //? } else {
-        //return modifiers and InputConstants.MOD_SHIFT != 0
-        //? }
+        return modifiers and InputConstants.MOD_SHIFT != 0
     }
 
     private val keyboardType: InputConstants.Type
         get() {
-            //? if 26.2 {
-            return InputConstants.Type.KEYSYM
-            //? } else {
-            //return InputConstants.Type.KEYBOARD
-            //? }
+            return InputConstants.Type.KEYBOARD
         }
 
     fun keyDisplayName(code: Int, type: KeyType): String {
@@ -148,26 +116,7 @@ internal object InputBackend {
     }
 
     private val legacyNames: Map<String, InputBinding> by lazy {
-        //? if 26.2 {
         buildMap {
-            GLFW::class.java.declaredFields
-                .filter { field ->
-                    field.type == Int::class.javaPrimitiveType &&
-                        (field.name.startsWith("GLFW_KEY_") || field.name.startsWith("GLFW_MOUSE_BUTTON_"))
-                }
-                .forEach { field ->
-                    try {
-                        field.isAccessible = true
-                        val code = field.getInt(null)
-                        val type =
-                            if (field.name.startsWith("GLFW_MOUSE_BUTTON_")) KeyType.MOUSE else KeyType.KEYBOARD
-                        put(field.name.removePrefix("GLFW_"), InputBinding(code, type))
-                    } catch (_: Exception) {
-                    }
-                }
-        }
-        //? } else {
-        /*buildMap {
             SDLScancode::class.java.declaredFields
                 .filter { field -> field.type == Int::class.javaPrimitiveType && field.name.startsWith("SDL_SCANCODE_") }
                 .forEach { field ->
@@ -191,22 +140,13 @@ internal object InputBackend {
                     }
                 }
         }
-        *///? }
     }
 
     fun getClipboard(): String? {
-        //? if 26.2 {
-        return GLFW.glfwGetClipboardString(Hkim.mc.window.handle())
-        //? } else {
-        //return SDLClipboard.SDL_GetClipboardText()
-        //? }
+        return SDLClipboard.SDL_GetClipboardText()
     }
 
     fun setClipboard(text: String) {
-        //? if 26.2 {
-        GLFW.glfwSetClipboardString(Hkim.mc.window.handle(), text)
-        //? } else {
-        //SDLClipboard.SDL_SetClipboardText(text)
-        //? }
+        SDLClipboard.SDL_SetClipboardText(text)
     }
 }

@@ -16,6 +16,8 @@ import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.gui.screen.RadialMenuEditorScreen
 import cn.hkim.addon.utils.HudUtils
+import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
 import cn.hkim.addon.utils.playSoundAtPlayer
 import cn.hkim.addon.utils.render.Easing
 import cn.hkim.addon.utils.render.GuiAnimation
@@ -90,8 +92,8 @@ object RadialMenu : Module("Radial Menu", "Easier to access menu/commands.") {
     private val centerX get() = mc.window.guiScaledWidth / 2f
     private val centerY get() = mc.window.guiScaledHeight / 2f
 
-    private val mouseX get() = HudUtils.mouseX * mc.window.guiScaledWidth / mc.window.screenWidth
-    private val mouseY get() = HudUtils.mouseY * mc.window.guiScaledHeight / mc.window.screenHeight
+    private val mouseX get() = mcGuiMouseX
+    private val mouseY get() = mcGuiMouseY
 
     @EventHandler
     fun onTick(event: TickEvent.End) {

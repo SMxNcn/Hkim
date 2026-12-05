@@ -2,6 +2,10 @@ package cn.hkim.addon.gui.screen
 
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.features.impl.FarmingHelper
+//? if 26.4 {
+/*import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
+*///? }
 import cn.hkim.addon.utils.playSoundAtPlayer
 import cn.hkim.addon.utils.sendCommand
 import cn.hkim.addon.utils.skyblock.farming.PestTracker
@@ -37,7 +41,19 @@ class GardenPlotScreen : Screen(Component.literal("Garden Plots")) {
     private fun slotToScreen(slotCoord: Float, center: Float): Float =
         (slotCoord - center) * FarmingHelper.plotScreenScale + center
 
+    //? if 26.3 {
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        renderPlots(graphics, mouseX, mouseY)
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+    }
+    //? } else {
+    /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        renderPlots(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt())
+        super.extractRenderState(graphics)
+    }
+    *///? }
+
+    private fun renderPlots(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val scale = FarmingHelper.plotScreenScale
         graphics.fill(0, 0, width, height, 0x80000000.toInt())
 
@@ -96,7 +112,6 @@ class GardenPlotScreen : Screen(Component.literal("Garden Plots")) {
         }
 
         graphics.pose().popMatrix()
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {

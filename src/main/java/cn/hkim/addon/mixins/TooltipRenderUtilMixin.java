@@ -1,11 +1,11 @@
 package cn.hkim.addon.mixins;
 
+import cn.hkim.addon.compat.RenderCompat;
 import cn.hkim.addon.features.impl.ItemFeatures;
 import cn.hkim.addon.utils.skyblock.LocationUtils;
 import cn.hkim.addon.utils.skyblock.inventory.ItemRarity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +28,7 @@ public class TooltipRenderUtilMixin {
         int y0 = y - 3 - 9;
         int paddedWidth = w + 3 + 3 + 18;
         int paddedHeight = h + 3 + 3 + 18;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("hkim", "tooltip/background"), x0, y0, paddedWidth, paddedHeight);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("hkim", "tooltip/" + style.getPath() + "_frame"), x0, y0, paddedWidth, paddedHeight);
+        graphics.blitSprite(RenderCompat.GUI_TEXTURED, Identifier.fromNamespaceAndPath("hkim", "tooltip/background"), x0, y0, paddedWidth, paddedHeight);
+        graphics.blitSprite(RenderCompat.GUI_TEXTURED, Identifier.fromNamespaceAndPath("hkim", "tooltip/" + style.getPath() + "_frame"), x0, y0, paddedWidth, paddedHeight);
     }
 }

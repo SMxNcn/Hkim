@@ -10,6 +10,7 @@ import cn.hkim.addon.events.impl.InputEvent
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
+import cn.hkim.addon.compat.hoveredSlotCompat
 import cn.hkim.addon.mixins.accessors.AbstractContainerScreenAccessor
 import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.skyblock.LocationUtils
@@ -68,7 +69,7 @@ object ProtectItem : Module("Protect Item", "Protect your item.") {
         val accessor = screen as AbstractContainerScreenAccessor
 
         if (InputCompat.matchesKeyboard(event.input.key(), protectKeybind)) {
-            val slot = accessor.hoveredSlot
+            val slot = accessor.hoveredSlotCompat
             if (slot == null || !slot.hasItem()) return
             val uuid = slot.item.itemUUID
             if (uuid.isBlank()) {
@@ -84,7 +85,7 @@ object ProtectItem : Module("Protect Item", "Protect your item.") {
         }
 
         if (!mc.options.keyDrop.matches(event.input)) return
-        val slot = accessor.hoveredSlot ?: return
+        val slot = accessor.hoveredSlotCompat ?: return
         if (!slot.hasItem()) return
         if (containsUUID(slot.item.itemUUID)) {
             sendMsg("${slot.item.hoverName.legacy} §r§cis protected!")

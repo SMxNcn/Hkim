@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.TextColor
 import java.awt.Color
-import java.util.Optional
+import java.util.*
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -249,11 +249,11 @@ fun parseLegacyRuns(text: String, baseColor: Int, baseBold: Boolean = false): Li
 
 fun Component.hasNonLegacyColor(): Boolean {
     var extended = false
-    this.visit({ style: Style, _: String ->
+    this.visitStyled(Style.EMPTY) { style: Style, _: String ->
         val rgb = style.color?.value
         if (rgb != null && getLegacyColorCode(rgb) == null) extended = true
         Optional.empty<Unit>()
-    }, Style.EMPTY)
+    }
     return extended
 }
 

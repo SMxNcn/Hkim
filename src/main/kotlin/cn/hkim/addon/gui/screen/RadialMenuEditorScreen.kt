@@ -7,6 +7,10 @@ import cn.hkim.addon.features.impl.RadialMenu
 import cn.hkim.addon.gui.SkikoEditBox
 import cn.hkim.addon.gui.SkikoSuggestionList
 import cn.hkim.addon.utils.HudUtils.isPointInRect
+//? if 26.4 {
+/*import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
+*///? }
 import cn.hkim.addon.utils.playSoundAtPlayer
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRectWithBorder
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoCenteredText
@@ -227,7 +231,19 @@ class RadialMenuEditorScreen(private val parent: Screen? = null) : Screen(Compon
         RadialMenu.CENTER_RADIUS * ringScale, RadialMenu.MENU_RADIUS * ringScale,
     )
 
+    //? if 26.3 {
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        renderEditor(graphics, mouseX, mouseY)
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+    }
+    //? } else {
+    /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        renderEditor(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt())
+        super.extractRenderState(graphics)
+    }
+    *///? }
+
+    private fun renderEditor(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val mx = mouseX.toFloat()
         val my = mouseY.toFloat()
 
@@ -266,8 +282,6 @@ class RadialMenuEditorScreen(private val parent: Screen? = null) : Screen(Compon
         } else if (hovered >= 0) {
             graphics.requestCursor(CursorTypes.POINTING_HAND)
         }
-
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
     }
 
     private fun drawPanel(graphics: GuiGraphicsExtractor, mx: Float, my: Float) {

@@ -13,10 +13,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 public class HudMixin {
 
+    //? if 26.3 {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void hkim$renderHudBlurBackground(GuiGraphicsExtractor graphics, DeltaTracker tickTracker, CallbackInfo ci) {
         HudBlurBackground.render(graphics);
     }
+    //? } else {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void hkim$renderHudBlurBackground(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        HudBlurBackground.render(graphics);
+    }
+    *///? }
 
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
     public void onExtractScoreboardSidebar(CallbackInfo ci) {

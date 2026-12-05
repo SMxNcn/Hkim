@@ -8,6 +8,7 @@ import cn.hkim.addon.events.impl.WorldEvent
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
+import cn.hkim.addon.compat.hoveredSlotCompat
 import cn.hkim.addon.mixins.accessors.AbstractContainerScreenAccessor
 import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.skyblock.LocationUtils
@@ -74,7 +75,7 @@ object RerollProtector : Module("Reroll Protector", "Prevent reroll rare rewards
     private fun onKeyPress(event: GuiEvent.KeyPress) {
         if (!enabled || !mc.options.keyDrop.matches(event.input)) return
         if (!isRareRewardChest(event.screen)) return
-        val hovered = (event.screen as AbstractContainerScreenAccessor).hoveredSlot ?: return
+        val hovered = (event.screen as AbstractContainerScreenAccessor).hoveredSlotCompat ?: return
         if (hovered.index != REROLL_BUTTON_ID) return
         event.cancel()
         modMessage("§cReroll button has been §lDISABLED§r§c!")

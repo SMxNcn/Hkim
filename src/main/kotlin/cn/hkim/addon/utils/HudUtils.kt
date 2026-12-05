@@ -2,22 +2,52 @@ package cn.hkim.addon.utils
 
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
-//? if 26.2 {
-//? } else {
-//import com.mojang.blaze3d.Blaze3D
-//? }
+import com.mojang.blaze3d.Blaze3D
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
-//? if 26.2 {
-import net.minecraft.util.Util
-//? }
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerTeam
 import java.net.URI
+
+val mcMouseX: Float
+    get() {
+        //? if 26.3 {
+        return mc.mouseHandler.xpos().toFloat()
+        //? } else {
+        //return (mc.mouseHandler.getScaledXPos(mc.window) * mc.window.screenWidth / mc.window.guiScaledWidth).toFloat()
+        //? }
+    }
+
+val mcMouseY: Float
+    get() {
+        //? if 26.3 {
+        return mc.mouseHandler.ypos().toFloat()
+        //? } else {
+        //return (mc.mouseHandler.getScaledYPos(mc.window) * mc.window.screenHeight / mc.window.guiScaledHeight).toFloat()
+        //? }
+    }
+
+val mcGuiMouseX: Float
+    get() {
+        //? if 26.3 {
+        return mc.mouseHandler.xpos().toFloat() * mc.window.guiScaledWidth / mc.window.screenWidth
+        //? } else {
+        //return mc.mouseHandler.getScaledXPos(mc.window).toFloat()
+        //? }
+    }
+
+val mcGuiMouseY: Float
+    get() {
+        //? if 26.3 {
+        return mc.mouseHandler.ypos().toFloat() * mc.window.guiScaledHeight / mc.window.screenHeight
+        //? } else {
+        //return mc.mouseHandler.getScaledYPos(mc.window).toFloat()
+        //? }
+    }
 
 object HudUtils {
     data class ScoreboardData(val title: String, val lines: List<String>)
@@ -147,11 +177,9 @@ object HudUtils {
     fun isPointInRect(px: Float, py: Float, x: Float, y: Float, w: Float, h: Float): Boolean =
         px in x..x + w && py in y..y + h
 
-    inline val mouseX: Float
-        get() = mc.mouseHandler.xpos().toFloat()
+    inline val mouseX: Float get() = mcMouseX
 
-    inline val mouseY: Float
-        get() = mc.mouseHandler.ypos().toFloat()
+    inline val mouseY: Float get() = mcMouseY
 
     fun getQuadrant(x: Int, y: Int): Int =
         when {
@@ -161,11 +189,7 @@ object HudUtils {
 
     fun openUrl(url: String) {
         try {
-            //? if 26.2 {
-            Util.getPlatform().openUri(URI.create(url))
-            //? } else {
-            //Blaze3D.openUri(URI.create(url))
-            //? }
+            Blaze3D.openUri(URI.create(url))
         } catch (e: Exception) {
             Hkim.logger.error("Failed to open URL: $url", e)
         }

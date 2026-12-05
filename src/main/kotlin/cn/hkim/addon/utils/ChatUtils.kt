@@ -3,8 +3,24 @@ package cn.hkim.addon.utils
 import cn.hkim.addon.Hkim.mc
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
+//? if 26.4 {
+//import net.minecraft.network.chat.FormattedText
+//? }
 import net.minecraft.network.chat.Style
 import java.util.*
+
+fun <T : Any> Component.visitStyled(style: Style, consumer: (Style, String) -> Optional<T>): Optional<T> {
+    //? if 26.3 {
+    return this.visit({ s, t -> consumer(s, t) }, style)
+    //? } else {
+    /*return this.visitUnbounded(
+        object : FormattedText.StyledContentConsumer<T> {
+            override fun accept(style: Style, text: String): Optional<T> = consumer(style, text)
+        },
+        style,
+    )
+    *///? }
+}
 
 val prefix = Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)
     .append("H".withColor(0xAD74E6).withStyle(ChatFormatting.BOLD))
@@ -40,7 +56,7 @@ val Component.legacy: String
         val builder = StringBuilder()
         var active = false
 
-        this.visit({ style: Style, text: String ->
+        this.visitStyled(Style.EMPTY, { style: Style, text: String ->
             if (text.isNotEmpty()) {
                 val colorCode = style.color?.let { getLegacyColorCode(it.value) }
                 if (colorCode != null) builder.append(colorCode)
@@ -62,7 +78,7 @@ val Component.legacy: String
 
             builder.append(text)
             Optional.empty<Unit>()
-        }, Style.EMPTY)
+        })
 
         return builder.toString()
     }

@@ -49,14 +49,17 @@ public class GuiGraphicsExtractorMixin {
         return TabAnimation.fadeTabColor(col);
     }
 
-    //? if 26.2 {
-    @ModifyVariable(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;IIIIFFFFI)V", at = @At("HEAD"), argsOnly = true, name = "color")
-    //? } else {
-    //@ModifyVariable(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V", at = @At("HEAD"), argsOnly = true, name = "color")
-    //? }
+    //? if 26.3 {
+    @ModifyVariable(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V", at = @At("HEAD"), argsOnly = true, name = "color")
     private int fadeTabBlit(int color) {
         return TabAnimation.fadeTabColor(color);
     }
+    //? } else {
+    /*@ModifyVariable(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V", at = @At("HEAD"), argsOnly = true, name = "color")
+    private int fadeTabBlit(int color) {
+        return TabAnimation.fadeTabColor(color);
+    }
+    *///? }
 
     @ModifyVariable(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), argsOnly = true, name = "color")
     private int fadeTabText(int color) {

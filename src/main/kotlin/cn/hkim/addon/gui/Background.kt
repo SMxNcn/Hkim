@@ -2,14 +2,20 @@ package cn.hkim.addon.gui
 
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.features.impl.MainMenuModule
 import cn.hkim.addon.utils.render.CustomRenderPipelines
 import com.mojang.blaze3d.platform.NativeImage
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.RenderPipelines
+//? if 26.3 {
 import net.minecraft.client.renderer.texture.DynamicTexture
+//? } else {
+/*import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.renderer.pipeline.RenderPipelines
+import net.minecraft.client.renderer.texture.Base64TextureProvider2d
+*///? }
 import net.minecraft.resources.Identifier
 import java.awt.image.BufferedImage
 import java.net.URI
@@ -63,10 +69,20 @@ object Background {
         cacheDir.toFile().listFiles { it.name.lowercase().endsWith(".png") }?.forEach { file ->
             runCatching {
                 ImageIO.read(file)?.let { image ->
+                    //? if 26.3 {
                     val native = convertToNativeImage(image)
                     val texture = DynamicTexture({ "${file.name}" }, native)
                     val location = Identifier.fromNamespaceAndPath("hkim", "bg_${file.nameWithoutExtension}")
                     texManager.register(location, texture)
+                    //? } else {
+                    /*val bytes = java.io.ByteArrayOutputStream().use { out ->
+                        ImageIO.write(image, "png", out)
+                        out.toByteArray()
+                    }
+                    val base64 = java.util.Base64.getEncoder().encodeToString(bytes)
+                    val location = Identifier.fromNamespaceAndPath("hkim", "bg_${file.nameWithoutExtension}")
+                    texManager.registerProvider(location, Base64TextureProvider2d(base64))
+                    *///? }
                     backgrounds.add(location)
                     initialized = true
                 }
@@ -131,7 +147,7 @@ object Background {
             graphics.blurBeforeThisStratum()
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, Screen.MENU_BACKGROUND, 0, 0, 0f, 0f, screen.width, screen.height, 32, 32)
+        graphics.blit(RenderCompat.GUI_TEXTURED, Screen.MENU_BACKGROUND, 0, 0, 0f, 0f, screen.width, screen.height, 32, 32)
     }
 
     fun renderBackgroundWithAlpha(screen: Screen, graphics: GuiGraphicsExtractor, texture: Identifier, offsetX: Float, offsetY: Float, alpha: Float) {
@@ -156,11 +172,10 @@ object Background {
         graphics.pose().pushMatrix()
         graphics.pose().translate(fracOffX, fracOffY)
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            RenderCompat.GUI_TEXTURED,
             texture,
             startX, startY,
             0f, 0f,
-            drawWidth, drawHeight,
             drawWidth, drawHeight,
             drawWidth, drawHeight,
             color
@@ -184,7 +199,11 @@ object Background {
         graphics.pose().pushMatrix()
         graphics.pose().translate(fracOffX, fracOffY)
         graphics.fill(
+            //? if 26.3 {
             CustomRenderPipelines.BACKGROUND,
+            //? } else {
+            //GuiPipeline.of { CustomRenderPipelines.BACKGROUND },
+            //? }
             intOffX - extraSize,
             intOffY - extraSize,
             intOffX - extraSize + screen.width + extraSize * 2,

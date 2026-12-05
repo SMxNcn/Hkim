@@ -3,10 +3,11 @@ package cn.hkim.addon.utils.render.skiko
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.runtime.BackdropBlur
 import cn.hkim.addon.runtime.SkikoTextRun
+import cn.hkim.addon.utils.visitStyled
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
-import java.util.Optional
+import java.util.*
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
@@ -390,14 +391,14 @@ object SkikoDraw {
     private fun buildComponentRuns(component: Component, baseColor: Int, baseBold: Boolean): List<SkikoTextRun> {
         val runs = ArrayList<SkikoTextRun>()
         val baseAlpha = (baseColor ushr 24) and 0xFF
-        component.visit({ style: Style, text: String ->
+        component.visitStyled(Style.EMPTY, { style: Style, text: String ->
             if (text.isNotEmpty()) {
                 val rgb = style.color?.value
                 val color = if (rgb != null) (baseAlpha shl 24) or (rgb and 0xFFFFFF) else baseColor
                 runs += SkikoTextRun(text, color, style.isBold || baseBold)
             }
             Optional.empty<Unit>()
-        }, Style.EMPTY)
+        })
 
         if (runs.isEmpty() && component.string.isNotEmpty()) {
             runs += SkikoTextRun(component.string, baseColor, baseBold)

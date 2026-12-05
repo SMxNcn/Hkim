@@ -1,6 +1,7 @@
 package cn.hkim.addon.gui.screen
 
 import cn.hkim.addon.Hkim
+import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.input.InputCompat
 import cn.hkim.addon.config.ModuleConfig
 import cn.hkim.addon.features.ModuleManager
@@ -10,6 +11,10 @@ import cn.hkim.addon.hud.HudBlurBackground
 import cn.hkim.addon.hud.HudElement
 import cn.hkim.addon.utils.HudUtils.drawHorizontalLine
 import cn.hkim.addon.utils.HudUtils.drawVerticalLine
+//? if 26.4 {
+/*import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
+*///? }
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -27,12 +32,22 @@ class HudEditScreen(private val parent: Screen? = null) : Screen(Component.liter
 
     private var lastHoveredElement: HudElement? = null
 
+    //? if 26.3 {
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val tick = object : DeltaTracker {
             override fun getGameTimeDeltaTicks(): Float = delta
             override fun getGameTimeDeltaPartialTick(ignoreFrozenGame: Boolean): Float = delta
             override fun getRealtimeDeltaTicks(): Float = delta
         }
+        renderEditor(graphics, mouseX, mouseY, tick)
+    }
+    //? } else {
+    /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        renderEditor(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt(), mc.deltaTracker)
+    }
+    *///? }
+
+    private fun renderEditor(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tick: DeltaTracker) {
         val mf = mouseX.toFloat(); val mfY = mouseY.toFloat()
 
         HudBlurBackground.renderEditor(graphics)

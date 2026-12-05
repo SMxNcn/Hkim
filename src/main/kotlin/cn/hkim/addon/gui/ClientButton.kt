@@ -23,7 +23,17 @@ class ClientButton(
 
     private var wasHovered = false
 
+    //? if 26.3 {
     override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, f: Float) {
+        renderContents(graphics)
+    }
+    //? } else {
+    /*override fun extractContents(graphics: GuiGraphicsExtractor) {
+        renderContents(graphics)
+    }
+    *///? }
+
+    private fun renderContents(graphics: GuiGraphicsExtractor) {
         val hovered = isHovered
         if (hovered != wasHovered) {
             wasHovered = hovered

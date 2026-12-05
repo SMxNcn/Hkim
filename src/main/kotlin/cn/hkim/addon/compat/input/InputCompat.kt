@@ -5,9 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants
 /**
  * Which device a keybind belongs to.
  *
- * The numeric code alone is ambiguous: on 26.2 (GLFW) mouse button 4 is `3`,
- * while on 26.3 (SDL) it is `4` — which also happens to be the SDL scancode
- * for `A`. Keybinds therefore always carry their device type alongside the code.
+ * Keybinds therefore always carry their device type alongside the code.
  */
 enum class KeyType {
     KEYBOARD,
@@ -28,15 +26,7 @@ data class InputBinding(val code: Int, val type: KeyType)
 /**
  * Version independent input API.
  *
- * All call sites in Hkim should use this instead of touching GLFW/SDL or the
- * numeric constants of [InputConstants] directly. There is exactly one
- * [InputBackend] compiled per Minecraft version:
- *
- *  - 26.2: `src/main/.../InputBackend.kt` (GLFW)
- *  - 26.3: `versions/26.3/src/main/.../InputBackend.kt` (SDL)
- *
- * The two backends expose the same surface, so shared code never needs to know
- * which input library the current Minecraft version uses.
+ * [InputBackend] is shared across supported Minecraft versions (26.3+), all of which use SDL3.
  */
 object InputCompat {
     val KEY_NONE get() = NONE
@@ -164,7 +154,7 @@ object InputCompat {
     fun keyCode(name: String): InputBinding? = InputBackend.keyCode(name)
 
     // ---------------------------------------------------------------------
-    // Clipboard (GLFW on 26.2, SDL on 26.3)
+    // Clipboard (SDL)
     // ---------------------------------------------------------------------
     fun getClipboard(): String? = InputBackend.getClipboard()
 

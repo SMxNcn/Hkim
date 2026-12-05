@@ -6,6 +6,9 @@ import cn.hkim.addon.features.impl.CleanView;
 import cn.hkim.addon.features.impl.ItemFeatures;
 import cn.hkim.addon.features.impl.ProtectItem;
 import cn.hkim.addon.utils.HudUtils;
+//? if 26.4 {
+//import cn.hkim.addon.utils.HudUtilsKt;
+//? }
 import cn.hkim.addon.utils.skyblock.LocationUtils;
 import cn.hkim.addon.utils.skyblock.inventory.ItemRarity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,6 +30,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+//? if 26.4 {
+//import net.minecraft.client.gui.components.inventory.SlotWidget;
+//? }
 
 import static cn.hkim.addon.utils.ChatUtilsKt.getLegacy;
 import static cn.hkim.addon.utils.ItemUtilsKt.getItemRarity;
@@ -35,7 +41,9 @@ import static cn.hkim.addon.utils.ItemUtilsKt.isSkyBlockItem;
 @Mixin(AbstractContainerScreen.class)
 public class AbstractContainerScreenMixin {
 
+    //? if 26.3 {
     @Shadow @Nullable protected Slot hoveredSlot;
+    //? }
 
     @Inject(method = "init", at = @At("HEAD"), cancellable = true)
     protected void onInit(CallbackInfo ci) {
@@ -51,13 +59,25 @@ public class AbstractContainerScreenMixin {
         if (event.isCancelled()) ci.cancel();
     }
 
+    //? if 26.3 {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     protected void onExtractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
         GuiEvent.Draw event = new GuiEvent.Draw((Screen)(Object) this, graphics, mouseX, mouseY);
         Hkim.EVENT_BUS.post(event);
         if (event.isCancelled()) ci.cancel();
     }
+    //? } else {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    protected void onExtractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        int mouseX = (int) HudUtilsKt.getMcGuiMouseX();
+        int mouseY = (int) HudUtilsKt.getMcGuiMouseY();
+        GuiEvent.Draw event = new GuiEvent.Draw((Screen)(Object) this, graphics, mouseX, mouseY);
+        Hkim.EVENT_BUS.post(event);
+        if (event.isCancelled()) ci.cancel();
+    }
+    *///? }
 
+    //? if 26.3 {
     @Inject(method = "extractSlot", at = @At("HEAD"), cancellable = true)
     protected void onExtractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         GuiEvent.DrawSlot event = new GuiEvent.DrawSlot((Screen)(Object)this, graphics, slot);
@@ -72,12 +92,10 @@ public class AbstractContainerScreenMixin {
         if (stack.isEmpty() || !ProtectItem.isProtected(stack)) return;
         HudUtils.scaledText(graphics, Hkim.mc.font, "P", slot.x + 1, slot.y + 1, 0xFF55FF55, true, 0.75f);
     }
-
-    //? if 26.2 {
-    @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
-    //? } else {
-    //@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
     //? }
+
+    //? if 26.3 {
+    @Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
     protected void onSlotClicked(Slot slot, int slotId, int buttonNum, ContainerInput containerInput, CallbackInfo ci) {
         if (isDroppingProtectedItem(slotId, containerInput)) {
             ci.cancel();
@@ -88,6 +106,19 @@ public class AbstractContainerScreenMixin {
         Hkim.EVENT_BUS.post(event);
         if (event.isCancelled()) ci.cancel();
     }
+    //? } else {
+    /*@Inject(method = "slotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
+    protected void onSlotClicked(SlotWidget slotWidget, int slotId, int buttonNum, ContainerInput containerInput, CallbackInfo ci) {
+        if (isDroppingProtectedItem(slotId, containerInput)) {
+            ci.cancel();
+            return;
+        }
+
+        GuiEvent.SlotClick event = new GuiEvent.SlotClick((Screen)(Object) this, slotId, buttonNum);
+        Hkim.EVENT_BUS.post(event);
+        if (event.isCancelled()) ci.cancel();
+    }
+    *///? }
 
     @Unique
     private boolean isDroppingProtectedItem(int slotId, ContainerInput containerInput) {
@@ -103,12 +134,14 @@ public class AbstractContainerScreenMixin {
         return true;
     }
 
+    //? if 26.3 {
     @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
     protected void onExtractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
         GuiEvent.DrawTooltip event = new GuiEvent.DrawTooltip((Screen)(Object)this, graphics, mouseX, mouseY);
         Hkim.EVENT_BUS.post(event);
         if (event.isCancelled()) ci.cancel();
     }
+    //? }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     protected void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
@@ -124,6 +157,7 @@ public class AbstractContainerScreenMixin {
         if (kpEvent.isCancelled()) cir.cancel();
     }
 
+    //? if 26.3 {
     @Inject(method = "extractSlot", at = @At("HEAD"))
     private void onExtractSlotRarityBackground(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         if (slot != null && slot.hasItem() && !CleanView.isHiddenOffhandSlot(slot)) {
@@ -131,18 +165,7 @@ public class AbstractContainerScreenMixin {
         }
     }
 
-    @Inject(method = "getHoveredSlot", at = @At("RETURN"), cancellable = true)
-    private void onGetHoveredSlot(double x, double y, CallbackInfoReturnable<Slot> cir) {
-        Slot slot = cir.getReturnValue();
-        if (slot == null || !CleanView.isHiddenOffhandSlot(slot)) return;
-        cir.setReturnValue(null);
-    }
-
-    //? if 26.2 {
-    @ModifyArg(method = "extractTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;)V"), index = 5)
-    //? } else {
-    //@ModifyArg(method = "extractTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;Z)V"), index = 5)
-    //? }
+    @ModifyArg(method = "extractTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;Ljava/util/Optional;IILnet/minecraft/resources/Identifier;Z)V"), index = 5)
     private Identifier applyRarityTooltipStyle(Identifier originalStyle) {
         if (!ItemFeatures.INSTANCE.isRarityTooltipEnabled() || !LocationUtils.INSTANCE.getInSkyBlock()) return originalStyle;
         if (hoveredSlot != null && hoveredSlot.hasItem()) {
@@ -154,4 +177,19 @@ public class AbstractContainerScreenMixin {
         }
         return originalStyle;
     }
+
+    @Inject(method = "getHoveredSlot", at = @At("RETURN"), cancellable = true)
+    private void onGetHoveredSlot(double x, double y, CallbackInfoReturnable<Slot> cir) {
+        Slot slot = cir.getReturnValue();
+        if (slot == null || !CleanView.isHiddenOffhandSlot(slot)) return;
+        cir.setReturnValue(null);
+    }
+    //? } else {
+    /*@Inject(method = "getHoveredSlot", at = @At("RETURN"), cancellable = true)
+    private void onGetHoveredSlot(CallbackInfoReturnable<SlotWidget> cir) {
+        SlotWidget widget = cir.getReturnValue();
+        if (widget == null || !CleanView.isHiddenOffhandSlot(widget.slot())) return;
+        cir.setReturnValue(null);
+    }
+    *///? }
 }

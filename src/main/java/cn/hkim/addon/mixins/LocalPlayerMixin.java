@@ -3,25 +3,16 @@ package cn.hkim.addon.mixins;
 import cn.hkim.addon.features.impl.AutoSprint;
 import cn.hkim.addon.utils.RotationUtils;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-//? if 26.2 {
-//? } else {
-//import cn.hkim.addon.features.impl.CleanView;
-//? }
+import cn.hkim.addon.features.impl.CleanView;
 import net.minecraft.client.player.LocalPlayer;
-//? if 26.2 {
-//? } else {
-/*import net.minecraft.core.Holder;
+import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
-*///? }
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-//? if 26.2 {
-//? } else {
-//import org.spongepowered.asm.mixin.injection.Redirect;
-//? }
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LocalPlayer.class)
@@ -82,12 +73,9 @@ public class LocalPlayerMixin {
         return original || AutoSprint.INSTANCE.getEnabled();
     }
 
-    //? if 26.2 {
-    //? } else {
-    /*@Redirect(method = "tickSpinningEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
+    @Redirect(method = "tickSpinningEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
     private float hkim$disableNauseaSpin(LocalPlayer player, Holder<MobEffect> effect, float delta) {
         if (CleanView.shouldDisableDebuffs() && effect == MobEffects.NAUSEA) return 0.0F;
         return player.getEffectBlendFactor(effect, delta);
     }
-    *///? }
 }

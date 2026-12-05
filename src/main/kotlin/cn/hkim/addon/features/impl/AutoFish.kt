@@ -17,10 +17,7 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.item.FishingRodItem
 import net.minecraft.world.item.ItemStack
-//? if 26.2 {
-//? } else {
-//import net.minecraft.world.item.component.SwingAnimation
-//? }
+import net.minecraft.world.item.component.SwingAnimation
 
 @ModuleInfo("auto_fish", Category.SKYBLOCK)
 object AutoFish : Module("Auto Fish", "Automatically casts and reels the fishing rod.") {
@@ -80,11 +77,7 @@ object AutoFish : Module("Auto Fish", "Automatically casts and reels the fishing
     private fun useItemAction() {
         val player = mc.player ?: return
         mc.gameMode?.useItem(player, InteractionHand.MAIN_HAND)
-        //? if 26.2 {
-        player.swing(InteractionHand.MAIN_HAND)
-        //? } else {
-        //player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true)
-        //? }
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true)
     }
 
     private fun handleFishing() {

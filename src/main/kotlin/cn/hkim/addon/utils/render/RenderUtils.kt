@@ -1,6 +1,7 @@
 package cn.hkim.addon.utils.render
 
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.events.impl.RenderEvent
 import cn.hkim.addon.utils.ColorUtils.aGL
 import cn.hkim.addon.utils.ColorUtils.bGL
@@ -10,34 +11,26 @@ import cn.hkim.addon.utils.ColorUtils.rGL
 import cn.hkim.addon.utils.render.RenderBatchManager.noFogBuffer
 import cn.hkim.addon.utils.render.RenderBatchManager.pipelineContexts
 import cn.hkim.addon.utils.render.RenderBatchManager.usedPipelines
-//? if 26.2 {
-import com.mojang.blaze3d.PrimitiveTopology
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.systems.CommandEncoder
-//? } else {
-/*import com.mojang.renderpearl.api.buffers.GpuBuffer
+import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.CommandEncoder
+import cn.hkim.addon.compat.LevelRenderContextCompat
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+//? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
+//? } else {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout
 *///? }
 import com.mojang.blaze3d.systems.RenderSystem
-//? if 26.2 {
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuTextureView
-//? } else {
-/*import com.mojang.renderpearl.api.textures.FilterMode
+import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTextureView
-*///? }
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.ByteBufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.font.TextRenderable
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.state.level.CameraRenderState
 import net.minecraft.network.chat.Component
 import net.minecraft.util.LightCoordsUtil
@@ -105,12 +98,18 @@ object RenderBatchManager {
         }
     }
 
-    fun renderBatch(context: LevelRenderContext) {
+    fun renderBatch(context: LevelRenderContextCompat) {
         if (renderConsumer.lines.isEmpty && renderConsumer.wireBoxes.isEmpty &&
             renderConsumer.filledBoxes.isEmpty && renderConsumer.texts.isEmpty
         ) return
 
+        //? if 26.3 {
         val matrix = context.poseStack()
+        //? } else {
+        /*// The 26.4 END_MAIN context no longer exposes the world PoseStack. It is only used
+        // for normal transforms on unlit ESP geometry, so an identity stack is sufficient.
+        val matrix = PoseStack()
+        *///? }
         extractLines(renderConsumer.lines, matrix)
         extractWireBoxes(renderConsumer.wireBoxes, matrix)
         extractFilledBoxes(renderConsumer.filledBoxes, matrix)
@@ -237,10 +236,10 @@ private fun drawTexts(texts: List<TextData>, camState: CameraRenderState, viewMa
     val depthTexts = texts.filter { it.depth }
 
     if (seeThroughTexts.isNotEmpty()) {
-        drawTextsWithPipeline(seeThroughTexts, camState, encoder, RenderPipelines.TEXT_SEE_THROUGH, viewMatrix)
+        drawTextsWithPipeline(seeThroughTexts, camState, encoder, RenderCompat.TEXT_SEE_THROUGH, viewMatrix)
     }
     if (depthTexts.isNotEmpty()) {
-        drawTextsWithPipeline(depthTexts, camState, encoder, RenderPipelines.TEXT_POLYGON_OFFSET, viewMatrix)
+        drawTextsWithPipeline(depthTexts, camState, encoder, RenderCompat.TEXT_POLYGON_OFFSET, viewMatrix)
     }
 }
 
@@ -333,11 +332,9 @@ private fun flushTextMesh(
     val dynamicTransforms = RenderSystem.getDynamicUniforms()
         .writeTransform(viewMatrix, COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX)
 
-    //? if 26.2 {
-    //? } else {
-    //val fogBuffer = ensureNoFogBuffer()
-    //? }
+    val fogBuffer = ensureNoFogBuffer()
 
+    //? if 26.3 {
     val renderPass = encoder.createRenderPass(
         { "hkim_text" },
         mc.gameRenderer.mainRenderTarget().colorTextureView!!,
@@ -345,31 +342,34 @@ private fun flushTextMesh(
         mc.gameRenderer.mainRenderTarget().depthTextureView!!,
         OptionalDouble.empty()
     )
+    //? } else {
+    /*val layout = RenderPassLayout.simple(
+        "hkim_text",
+        mc.gameRenderer.mainRenderTarget().colorTextureView!!.texture().format,
+        1,
+        mc.gameRenderer.mainRenderTarget().depthTextureView!!.texture().format
+    )
+    val renderPass = encoder.createRenderPass(
+        { "hkim_text" },
+        layout,
+        mc.gameRenderer.mainRenderTarget().colorTextureView!!,
+        Optional.empty(),
+        mc.gameRenderer.mainRenderTarget().depthTextureView!!,
+        OptionalDouble.empty()
+    )
+    *///? }
     renderPass.use { rp ->
-        //? if 26.2 {
-        rp.setPipeline(pipeline)
+        //? if 26.3 {
+        rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
         //? } else {
-        //rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+        //rp.setPipeline(RenderSystem.getCompiledPipeline(pipeline, layout.subpass(0)))
         //? }
         RenderSystem.bindDefaultUniforms(rp)
         rp.setUniform("DynamicTransforms", dynamicTransforms)
-        //? if 26.2 {
-        ensureNoFogBuffer()
-        rp.setUniform("Fog", noFogBuffer!!)
-        //? } else {
-        //rp.setUniform("Fog", fogBuffer)
-        //? }
-        //? if 26.2 {
-        rp.bindTexture("Sampler0", fontTexture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
-        //? } else {
-        //rp.setUniform("Sampler0", fontTexture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
-        //? }
+        rp.setUniform("Fog", fogBuffer)
+        rp.setUniform("Sampler0", fontTexture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
         // TEXT_POLYGON_OFFSET samples the lightmap through Sampler2, must be bound before drawing
-        //? if 26.2 {
-        rp.bindTexture("Sampler2", mc.gameRenderer.levelLightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
-        //? } else {
-        //rp.setUniform("Sampler2", mc.gameRenderer.levelLightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
-        //? }
+        rp.setUniform("Sampler2", mc.gameRenderer.levelLightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
         rp.setVertexBuffer(0, vertexBuffer.slice())
         rp.setIndexBuffer(indices, indexType)
         rp.drawIndexed(drawState.indexCount(), 1, 0, 0, 0)
@@ -390,16 +390,7 @@ private val COLOR_MODULATOR = Vector4f(1f, 1f, 1f, 1f)
 private val MODEL_OFFSET = Vector3f()
 private val TEXTURE_MATRIX = Matrix4f()
 
-//? if 26.2 {
-private fun ensureNoFogBuffer() {
-    if (noFogBuffer != null) return
-    val device = RenderSystem.getDevice()
-    noFogBuffer = device.createBuffer({ "hkim_no_fog" }, GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_COPY_DST, RenderBatchManager.NO_FOG_SIZE.toLong())
-    val uploadEncoder = device.createCommandEncoder()
-    uploadEncoder.writeToBuffer(noFogBuffer!!.slice(0, RenderBatchManager.NO_FOG_SIZE.toLong()), RenderBatchManager.noFogBytes)
-}
-//? } else {
-/*private fun ensureNoFogBuffer(): GpuBuffer {
+private fun ensureNoFogBuffer(): GpuBuffer {
     noFogBuffer?.let { return it }
     val device = RenderSystem.getDevice()
     val buffer = device.createBuffer({ "hkim_no_fog" }, GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_COPY_DST, RenderBatchManager.NO_FOG_SIZE.toLong())
@@ -407,7 +398,6 @@ private fun ensureNoFogBuffer() {
     noFogBuffer = buffer
     return buffer
 }
-*///? }
 
 private fun drawPipeline(ctx: RenderBatchManager.PipelineContext, viewMatrix: Matrix4f, encoder: CommandEncoder) {
     val meshData = ctx.bufferBuilder.buildOrThrow()
@@ -439,11 +429,9 @@ private fun drawPipeline(ctx: RenderBatchManager.PipelineContext, viewMatrix: Ma
     val dynamicTransforms = RenderSystem.getDynamicUniforms()
         .writeTransform(viewMatrix, COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX)
 
-    //? if 26.2 {
-    //? } else {
-    //val fogBuffer = ensureNoFogBuffer()
-    //? }
+    val fogBuffer = ensureNoFogBuffer()
 
+    //? if 26.3 {
     val renderPass = encoder.createRenderPass(
         { "hkim_${ctx.pipeline.location}" },
         mc.gameRenderer.mainRenderTarget().colorTextureView!!,
@@ -451,20 +439,31 @@ private fun drawPipeline(ctx: RenderBatchManager.PipelineContext, viewMatrix: Ma
         mc.gameRenderer.mainRenderTarget().depthTextureView!!,
         OptionalDouble.empty()
     )
+    //? } else {
+    /*val layout = RenderPassLayout.simple(
+        "hkim_${ctx.pipeline.location}",
+        mc.gameRenderer.mainRenderTarget().colorTextureView!!.texture().format,
+        1,
+        mc.gameRenderer.mainRenderTarget().depthTextureView!!.texture().format
+    )
+    val renderPass = encoder.createRenderPass(
+        { "hkim_${ctx.pipeline.location}" },
+        layout,
+        mc.gameRenderer.mainRenderTarget().colorTextureView!!,
+        Optional.empty(),
+        mc.gameRenderer.mainRenderTarget().depthTextureView!!,
+        OptionalDouble.empty()
+    )
+    *///? }
     renderPass.use { rp ->
-        //? if 26.2 {
-        rp.setPipeline(ctx.pipeline)
+        //? if 26.3 {
+        rp.setPipeline(RenderSystem.getCompiledPipeline(ctx.pipeline))
         //? } else {
-        //rp.setPipeline(RenderSystem.getCompiledPipeline(ctx.pipeline))
+        //rp.setPipeline(RenderSystem.getCompiledPipeline(ctx.pipeline, layout.subpass(0)))
         //? }
         RenderSystem.bindDefaultUniforms(rp)
         rp.setUniform("DynamicTransforms", dynamicTransforms)
-        //? if 26.2 {
-        ensureNoFogBuffer()
-        rp.setUniform("Fog", noFogBuffer!!)
-        //? } else {
-        //rp.setUniform("Fog", fogBuffer)
-        //? }
+        rp.setUniform("Fog", fogBuffer)
         rp.setVertexBuffer(0, ctx.vertexBuffer!!.slice())
         rp.setIndexBuffer(indices, indexType)
 

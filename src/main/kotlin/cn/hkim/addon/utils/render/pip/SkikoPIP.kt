@@ -1,18 +1,12 @@
 package cn.hkim.addon.utils.render.pip
 
+import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.runtime.BackdropBlur
 import cn.hkim.addon.utils.render.skiko.Skiko
-//? if 26.2 {
-import com.mojang.blaze3d.GpuFormat
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuTexture
-import com.mojang.blaze3d.textures.GpuTextureView
-//? } else {
-/*import com.mojang.renderpearl.api.GpuFormat
+import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
-*///? }
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
@@ -21,7 +15,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.TextureSetup
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import net.minecraft.client.renderer.state.gui.BlitRenderState
@@ -71,7 +64,14 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
 
         if (!canReuseRasterFrame) {
             renderSkikoToImage(target, state, width, height, textureScale)
-            RenderSystem.getDevice().createCommandEncoder().writeToTexture(currentTexture, target.image ?: return)
+            val image = target.image ?: return
+            //? if 26.3 {
+            RenderSystem.getDevice().createCommandEncoder().writeToTexture(currentTexture, image)
+            //? } else {
+            /*RenderSystem.getDevice().createCommandEncoder().writeToTexture(
+                currentTexture, image.pixelBytes, 0, 0, 0, 0, image.width, image.height
+            )
+            *///? }
             target.lastRasterWidth = width
             target.lastRasterHeight = height
             target.lastRasterCacheToken = state.cacheToken
@@ -80,7 +80,7 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
 
         guiRenderState.addBlitToCurrentLayer(
             BlitRenderState(
-                RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                RenderCompat.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
                 TextureSetup.singleTexture(
                     view,
                     RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR)

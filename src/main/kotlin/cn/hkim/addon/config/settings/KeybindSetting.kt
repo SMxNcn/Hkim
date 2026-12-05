@@ -10,6 +10,7 @@ import cn.hkim.addon.utils.playSoundAtPlayer
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRectWithBorder
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoCenteredText
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoText
+import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.sounds.SoundEvents
@@ -126,7 +127,7 @@ class KeybindSetting(
         return true
     }
 
-    fun matches(key: com.mojang.blaze3d.platform.InputConstants.Key): Boolean =
+    fun matches(key: InputConstants.Key): Boolean =
         InputCompat.matches(key, value, keyType)
 
     /** Load a keybind from its persisted name (stable or legacy). */

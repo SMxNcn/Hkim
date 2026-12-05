@@ -1,11 +1,7 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.gui.BackgroundShader;
-//? if 26.2 {
-import com.mojang.blaze3d.systems.RenderPass;
-//? } else {
-//import com.mojang.renderpearl.api.commands.RenderPass;
-//? }
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

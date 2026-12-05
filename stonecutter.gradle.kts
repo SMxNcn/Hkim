@@ -9,4 +9,4 @@ stonecutter {
 }
 
 // Change with the Stonecutter Gradle task / IDE plugin, not by hand.
-stonecutter active "26.2"
+stonecutter active "26.3"

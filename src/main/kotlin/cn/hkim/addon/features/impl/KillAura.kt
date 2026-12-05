@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import kotlin.math.sqrt
 
 @ModuleInfo("killaura", Category.MISC, false)
 object KillAura : Module("Kill Aura", "Automatically attack nearby entities.") {
@@ -272,7 +273,7 @@ object KillAura : Module("Kill Aura", "Automatically attack nearby entities.") {
         val offset = point.subtract(eye)
         val lengthSqr = offset.lengthSqr()
         if (lengthSqr < 1.0E-6) return false
-        val look = offset.scale(1.0 / kotlin.math.sqrt(lengthSqr))
+        val look = offset.scale(1.0 / sqrt(lengthSqr))
 
         val entityRange = player.entityInteractionRange()
         val maxRange = maxOf(player.blockInteractionRange(), entityRange)

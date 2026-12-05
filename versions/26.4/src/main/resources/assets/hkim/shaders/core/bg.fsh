@@ -1,4 +1,5 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 layout(std140) uniform HkimBackground {
     vec4 Time;        // x = elapsed seconds
@@ -6,8 +7,8 @@ layout(std140) uniform HkimBackground {
     vec4 Resolution;  // xy = screen size (GUI coords)
 };
 
-in vec4 vertexColor;
-out vec4 fragColor;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 0) out vec4 fragColor;
 
 mat2 m(float a) {
     float c = cos(a), s = sin(a);

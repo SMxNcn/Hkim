@@ -85,7 +85,7 @@ object RotationUtils {
 
         return Rotation(
             Mth.wrapDegrees(yaw),
-            Mth.clamp(Mth.wrapDegrees(pitch), -90f, 90f)
+            Mth.wrapDegrees(pitch).coerceIn(-90f, 90f)
         )
     }
 

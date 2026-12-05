@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(value = net.irisshaders.iris.uniforms.CommonUniforms.class)
+@Mixin(targets = "net.irisshaders.iris.uniforms.CommonUniforms")
 public class CommonUniformsMixin {
 
     @Inject(method = "getBlindness", at = @At("HEAD"), cancellable = true)

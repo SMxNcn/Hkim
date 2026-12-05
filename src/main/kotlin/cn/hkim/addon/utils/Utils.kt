@@ -9,6 +9,9 @@ import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.core.BlockPos
+//? if 26.4 {
+//import net.minecraft.core.Holder
+//? }
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
@@ -132,7 +135,11 @@ fun leftClick() {
 }
 
 fun playSoundAtPlayer(event: SoundEvent, volume: Float = 1f, pitch: Float = 1f) = mc.execute {
+    //? if 26.3 {
     mc.soundManager.playDelayed(SimpleSoundInstance.forUI(event, pitch, volume), 0)
+    //? } else {
+    //mc.soundManager.playDelayed(SimpleSoundInstance.forUI(Holder.direct(event), pitch, volume), 0)
+    //? }
 }
 
 fun fillItemFromSack(amount: Int, itemId: String, sackName: String) {

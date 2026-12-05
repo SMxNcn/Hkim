@@ -187,7 +187,7 @@ object FreeCam : Module("Free Camera", "Detach your camera and fly around freely
     @JvmStatic
     fun onPlayerTurn(yRot: Double, xRot: Double): Boolean {
         if (isFreecamActive) {
-            camXRot = Mth.clamp(camXRot + xRot.toFloat() * 0.15f, -90f, 90f)
+            camXRot = (camXRot + xRot.toFloat() * 0.15f).coerceIn(-90f, 90f)
             camYRot += yRot.toFloat() * 0.15f
             recalcVectors()
             return false

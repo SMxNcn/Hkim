@@ -7,12 +7,10 @@ import cn.hkim.addon.mixins.accessors.CameraAccessor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
-//? if 26.2 {
-//? } else {
-//import net.minecraft.client.DeltaTracker;
-//? }
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -122,7 +120,7 @@ public abstract class CameraMixin {
                 float yaw = mc.player.getViewYRot(partialTicks);
                 float pitch = mc.player.getViewXRot(partialTicks);
                 float rad = (float) Math.PI / 180.0f;
-                org.joml.Quaternionf mirror = new org.joml.Quaternionf()
+                Quaternionf mirror = new Quaternionf()
                     .rotationYXZ(-yaw * rad, pitch * rad, 0.0f);
                 offsetWorld.rotate(mirror);
             } else {
@@ -143,11 +141,7 @@ public abstract class CameraMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    //? if 26.2 {
-    private void hkim$onExtractRenderStateTail(CameraRenderState cameraState, float cameraEntityPartialTicks, CallbackInfo ci) {
-    //? } else {
-    //private void hkim$onExtractRenderStateTail(CameraRenderState cameraState, DeltaTracker deltaTracker, CallbackInfo ci) {
-    //? }
+    private void hkim$onExtractRenderStateTail(CameraRenderState cameraState, DeltaTracker deltaTracker, CallbackInfo ci) {
         if (FreeCam.isFreecamActive() || CameraHelper.canCameraClip()) {
             cameraState.smartCull = false;
         }

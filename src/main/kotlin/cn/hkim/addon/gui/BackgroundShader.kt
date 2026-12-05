@@ -1,12 +1,7 @@
 package cn.hkim.addon.gui
 
-//? if 26.2 {
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.systems.RenderPass
-//? } else {
-/*import com.mojang.renderpearl.api.buffers.GpuBuffer
+import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
-*///? }
 import com.mojang.blaze3d.systems.RenderSystem
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

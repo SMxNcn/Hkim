@@ -1,13 +1,9 @@
 package cn.hkim.addon.gui
 
 import cn.hkim.addon.Hkim.mc
-//? if 26.2 {
-import cn.hkim.addon.compat.input.InputCompat
-//? } else {
-/*import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.events.GuiEventListener
 import org.lwjgl.sdl.SDLClipboard
-*///? }
 import cn.hkim.addon.config.clickgui.Theme
 import cn.hkim.addon.utils.HudUtils
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRectWithBorder
@@ -29,22 +25,14 @@ class SkikoEditBox(
     initialText: String = "",
     var maxLength: Int = 64,
     var responder: (String) -> Unit = {}
-//? if 26.2 {
-) {
-//? } else {
-//) : GuiEventListener {
-//? }
+) : GuiEventListener {
     var text: String = initialText
         private set
     var cursor: Int = initialText.length
         private set
     var selectionAnchor: Int = -1
         private set
-    //? if 26.2 {
-    var isFocused: Boolean = false
-        private set
-    //? } else {
-    /*private var focusedInternal = false
+    private var focusedInternal = false
         set(value) {
             if (field == value) return
             field = value
@@ -63,7 +51,6 @@ class SkikoEditBox(
     override fun setFocused(focused: Boolean) {
         focusedInternal = focused
     }
-    *///? }
 
     var onConfirm: (() -> Unit)? = null
     var filter: ((String) -> String)? = null
@@ -105,21 +92,11 @@ class SkikoEditBox(
         lastX = x; lastY = y; lastW = w; lastH = h
         textSize = fontSize
 
-        //? if 26.2 {
-        if (isFocused) {
+        if (isFocused()) {
             mc.textInputManager().setTextInputArea(x.toInt(), y.toInt(), (x + w).toInt(), (y + h).toInt())
         }
-        //? } else {
-        /*if (isFocused()) {
-            mc.textInputManager().setTextInputArea(x.toInt(), y.toInt(), (x + w).toInt(), (y + h).toInt())
-        }
-        *///? }
 
-        //? if 26.2 {
-        val border = if (isFocused) focusedBorderColor ?: borderColor ?: themeColor
-        //? } else {
-        //val border = if (isFocused()) focusedBorderColor ?: borderColor ?: themeColor
-        //? }
+        val border = if (isFocused()) focusedBorderColor ?: borderColor ?: themeColor
                      else borderColor ?: Theme.controlBorder
 
         if (HudUtils.isPointInRect(mouseX, mouseY, x, y, w, h)) {
@@ -141,31 +118,17 @@ class SkikoEditBox(
                 if (hintText != null) {
                     graphics.drawSkikoText(hintText, x + textInsetX, y + textInsetY, textSize, hintColor)
                 }
-                //? if 26.2 {
-                if (isFocused) {
+                if (isFocused()) {
                     drawCaret(graphics, innerX - scrollOffset + prefixWidth(cursor), y, h, clipX, clipY, clipW, clipH)
                 }
-                //? } else {
-                /*if (isFocused()) {
-                    drawCaret(graphics, innerX - scrollOffset + prefixWidth(cursor), y, h, clipX, clipY, clipW, clipH)
-                }
-                *///? }
             } else {
-                //? if 26.2 {
-                if (isFocused) ensureCursorVisible()
-                //? } else {
-                //if (isFocused()) ensureCursorVisible()
-                //? }
+                if (isFocused()) ensureCursorVisible()
 
                 val textX = innerX - scrollOffset
                 val preeditWidth = if (preeditText.isNotEmpty()) textWidthOf(preeditText) else 0f
                 fun xOf(index: Int) = textX + prefixWidth(index) + if (index > cursor) preeditWidth else 0f
 
-                //? if 26.2 {
-                if (isFocused && hasSelection) {
-                //? } else {
-                //if (isFocused() && hasSelection) {
-                //? }
+                if (isFocused() && hasSelection) {
                     val selStart = min(cursor, selectionAnchor)
                     val selEnd = max(cursor, selectionAnchor)
                     val sx = xOf(selStart)
@@ -184,11 +147,7 @@ class SkikoEditBox(
                     if (cursor < text.length) {
                         graphics.drawSkikoTextClipped(text.substring(cursor), preeditX + preeditWidth, textTop, textSize, Theme.controlTextActive, clipX, clipY, clipW, clipH)
                     }
-                    //? if 26.2 {
-                    if (isFocused) {
-                    //? } else {
-                    //if (isFocused()) {
-                    //? }
+                    if (isFocused()) {
                         val caretX = preeditX + textWidthOf(preeditText.substring(0, min(preeditCaret, preeditText.length)))
                         drawCaret(graphics, caretX, y, h, clipX, clipY, clipW, clipH)
                     }
@@ -196,11 +155,7 @@ class SkikoEditBox(
                     if (text.isNotEmpty()) {
                         graphics.drawSkikoTextClipped(text, textX, textTop, textSize, Theme.controlTextActive, clipX, clipY, clipW, clipH)
                     }
-                    //? if 26.2 {
-                    if (isFocused) {
-                    //? } else {
-                    //if (isFocused()) {
-                    //? }
+                    if (isFocused()) {
                         drawCaret(graphics, textX + prefixWidth(cursor), y, h, clipX, clipY, clipW, clipH)
                     }
                 }
@@ -278,11 +233,7 @@ class SkikoEditBox(
     private fun textWidthOf(s: String): Float = skikoTextWidth(s, textSize)
 
     fun handleKeyPressed(event: KeyEvent): Boolean {
-        //? if 26.2 {
-        if (!isFocused) return false
-        //? } else {
-        //if (!isFocused()) return false
-        //? }
+        if (!isFocused()) return false
         if (event.isEscape) return false
         if (event.isConfirmation) {
             onConfirm?.invoke()
@@ -301,27 +252,16 @@ class SkikoEditBox(
             event.isLeft -> { moveCursorTo(if (ctrl) wordBoundary(cursor, forward = false) else moveLeftChar(), shift); return true }
             event.isRight -> { moveCursorTo(if (ctrl) wordBoundary(cursor, forward = true) else moveRightChar(), shift); return true }
             event.isUp || event.isDown -> return true
-            //? if 26.2 {
-            event.key() == InputCompat.KEY_HOME -> { moveCursorTo(0, shift); return true }
-            event.key() == InputCompat.KEY_END -> { moveCursorTo(text.length, shift); return true }
-            event.key() == InputCompat.KEY_BACKSPACE -> { if (ctrl) deleteWordBackward() else deleteBackward(); return true }
-            event.key() == InputCompat.KEY_DELETE -> { if (ctrl) deleteWordForward() else deleteForward(); return true }
-            //? } else {
-            /*event.key() == InputConstants.KEY_HOME -> { moveCursorTo(0, shift); return true }
+            event.key() == InputConstants.KEY_HOME -> { moveCursorTo(0, shift); return true }
             event.key() == InputConstants.KEY_END -> { moveCursorTo(text.length, shift); return true }
             event.key() == InputConstants.KEY_BACKSPACE -> { if (ctrl) deleteWordBackward() else deleteBackward(); return true }
             event.key() == InputConstants.KEY_DELETE -> { if (ctrl) deleteWordForward() else deleteForward(); return true }
-            *///? }
             else -> return false
         }
     }
 
     fun handleCharTyped(event: CharacterEvent): Boolean {
-        //? if 26.2 {
-        if (!isFocused) return false
-        //? } else {
-        //if (!isFocused()) return false
-        //? }
+        if (!isFocused()) return false
         if (!event.isAllowedChatCharacter) return false
 
         val cp = event.codepoint()
@@ -332,11 +272,7 @@ class SkikoEditBox(
     }
 
     fun handlePreedit(event: PreeditEvent): Boolean {
-        //? if 26.2 {
-        if (!isFocused) return false
-        //? } else {
-        //if (!isFocused()) return false
-        //? }
+        if (!isFocused()) return false
         preeditText = event.fullText()
         preeditCaret = event.caretPosition().coerceIn(0, preeditText.length)
         ensureCursorVisible()
@@ -412,25 +348,7 @@ class SkikoEditBox(
         onChanged()
     }
 
-    //? if 26.2 {
     fun focus() {
-        if (isFocused) return
-        isFocused = true
-        mc.textInputManager().onTextInputFocusChange(true)
-    }
-
-    fun defocus() {
-        if (!isFocused) return
-        isFocused = false
-        dragging = false
-        dragWordMode = false
-        selectionAnchor = -1
-        preeditText = ""
-        preeditCaret = 0
-        mc.textInputManager().onTextInputFocusChange(false)
-    }
-    //? } else {
-    /*fun focus() {
         if (isFocused()) return
         setFocused(true)
     }
@@ -439,7 +357,6 @@ class SkikoEditBox(
         if (!isFocused()) return
         setFocused(false)
     }
-    *///? }
 
     private fun onChanged() {
         responder(text)
@@ -467,11 +384,7 @@ class SkikoEditBox(
         val s = min(cursor, selectionAnchor).coerceIn(0, text.length)
         val e = max(cursor, selectionAnchor).coerceIn(0, text.length)
         if (e <= s) return
-        //? if 26.2 {
-        InputCompat.setClipboard(text.substring(s, e))
-        //? } else {
-        //SDLClipboard.SDL_SetClipboardText(text.substring(s, e))
-        //? }
+        SDLClipboard.SDL_SetClipboardText(text.substring(s, e))
     }
 
     private fun cutSelection() {
@@ -481,11 +394,7 @@ class SkikoEditBox(
     }
 
     private fun paste() {
-        //? if 26.2 {
-        val clipboard = InputCompat.getClipboard() ?: return
-        //? } else {
-        //val clipboard = SDLClipboard.SDL_GetClipboardText() ?: return
-        //? }
+        val clipboard = SDLClipboard.SDL_GetClipboardText() ?: return
         insert(sanitizeClipboard(clipboard))
     }
 

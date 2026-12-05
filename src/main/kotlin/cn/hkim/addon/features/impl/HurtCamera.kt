@@ -17,7 +17,13 @@ object HurtCamera : Module("Hurt Camera", "Renders hurt overlay effect.") {
     private val hurtLayer: Identifier = Identifier.fromNamespaceAndPath("hkim", "hurt")
 
     init {
+        //? if 26.3 {
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, hurtLayer, this::render)
+        //? } else {
+        /*HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, hurtLayer) { graphics ->
+            render(graphics, mc.deltaTracker)
+        }
+        *///? }
     }
 
     override fun render(graphics: GuiGraphicsExtractor, tickTracker: DeltaTracker) {

@@ -18,15 +18,6 @@ data class McVersion(
 
 val mcVersion = stonecutter.current.version
 val mc = when (mcVersion) {
-    "26.2" -> McVersion(
-        minecraft = "26.2",
-        loader = "0.20.1",
-        fabricApi = "0.161.0+26.2",
-        modmenu = "20.0.1",
-        iris = "1.11.4+26.2-fabric",
-        placeholderApi = "3.1.0-beta.1+26.2",
-        minecraftRange = "~26.2",
-    )
     "26.3" -> McVersion(
         minecraft = "26.3",
         loader = "0.20.1",
@@ -35,6 +26,15 @@ val mc = when (mcVersion) {
         iris = "1.11.6+26.3-fabric",
         placeholderApi = "3.2.0+26.3",
         minecraftRange = "~26.3",
+    )
+    "26.4" -> McVersion(
+        minecraft = "26.4-rc-1",
+        loader = "0.20.1",
+        fabricApi = "0.169.0+26.4",
+        modmenu = "22.0.0-alpha.8",
+        iris = "",
+        placeholderApi = "3.3.0+26.4",
+        minecraftRange = ">=26.4-rc.1",
     )
     else -> error("Unsupported Minecraft version: $mcVersion")
 }
@@ -76,7 +76,7 @@ dependencies {
     runtimeOnly("me.djtheredstoner:DevAuth-fabric:${property("devauth_version")}")
     compileOnly("com.terraformersmc:modmenu:${mc.modmenu}")
     compileOnly("eu.pb4:placeholder-api:${mc.placeholderApi}")
-    compileOnly("maven.modrinth:iris:${mc.iris}")
+    mc.iris.takeIf { it.isNotBlank() }?.let { compileOnly("maven.modrinth:iris:$it") }
 
     include("meteordevelopment:orbit:${property("orbit_version")}")
     include("com.github.stivais:Commodore:${property("commodore_version")}")
@@ -132,25 +132,23 @@ if (project != rootProject) {
 
 loom {
     runConfigs.named("client") {
-        isIdeConfigGenerated = true
-        vmArgs.addAll(
-            arrayOf(
-                "-Dmixin.debug.export=true",
-                "-Ddevauth.enabled=true",
-                "-Ddevauth.account=main",
-                "-Dmeteordevelopment.orbit.lambdas=false"
-            )
+        generateRunConfig.set(true)
+        jvmArguments.addAll(
+            "-Dmixin.debug.export=true",
+            "-Ddevauth.enabled=true",
+            "-Ddevauth.account=main",
+            "-Dmeteordevelopment.orbit.lambdas=false"
         )
     }
 
     runConfigs.named("server") {
-        isIdeConfigGenerated = false
+        generateRunConfig.set(false)
     }
 }
 
 afterEvaluate {
     loom.runs.named("client") {
-        vmArg("-javaagent:${configurations.compileClasspath.get().find { it.name.contains("sponge-mixin") }}")
+        jvmArguments.add("-javaagent:${configurations.compileClasspath.get().find { it.name.contains("sponge-mixin") }}")
     }
 }
 

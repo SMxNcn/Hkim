@@ -1,35 +1,28 @@
 package cn.hkim.addon.utils.render.pip
 
-import cn.hkim.addon.Hkim
-import cn.hkim.addon.runtime.BackdropBlur
-//? if 26.2 {
-import com.mojang.blaze3d.GpuFormat
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.buffers.GpuBufferSlice
-import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.systems.CommandEncoder
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.textures.GpuSampler
-import com.mojang.blaze3d.textures.GpuTexture
-import com.mojang.blaze3d.textures.GpuTextureView
+//? if 26.3 {
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //? } else {
-/*import com.mojang.renderpearl.api.GpuFormat
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout
+*///? }
+import cn.hkim.addon.Hkim
+import cn.hkim.addon.compat.RenderCompat
+import cn.hkim.addon.runtime.BackdropBlur
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.CommandEncoder
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
-*///? }
-import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.TextureSetup
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import net.minecraft.client.renderer.state.gui.BlitRenderState
@@ -38,7 +31,7 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState
 import org.joml.Matrix3x2fc
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.Optional
+import java.util.*
 import kotlin.math.ceil
 
 data class BackdropDraw(
@@ -133,7 +126,7 @@ class BackdropBlurPIP : PictureInPictureRenderer<BackdropBlurState>() {
             val outView = target.outView ?: return
             guiRenderState.addBlitToCurrentLayer(
                 BlitRenderState(
-                    RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                    RenderCompat.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
                     TextureSetup.singleTexture(outView, sampler),
                     PictureInPictureRenderState.IDENTITY_POSE,
                     capture.left(), capture.top(), capture.right(), capture.bottom(),
@@ -160,14 +153,19 @@ class BackdropBlurPIP : PictureInPictureRenderer<BackdropBlurState>() {
         ubo: GpuBufferSlice,
         label: String
     ) {
-        encoder.createRenderPass({ label }, output, Optional.empty()).use { pass ->
-            //? if 26.2 {
-            pass.setPipeline(pipeline)
-            pass.bindTexture("Sampler0", input, sampler)
+        //? if 26.3 {
+        val renderPass = encoder.createRenderPass({ label }, output, Optional.empty())
+        //? } else {
+        /*val layout = RenderPassLayout.simple(label, output.texture().format, 1)
+        val renderPass = encoder.createRenderPass({ label }, layout, output, Optional.empty())
+        *///? }
+        renderPass.use { pass ->
+            //? if 26.3 {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
             //? } else {
-            /*pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+            //pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, layout.subpass(0)))
+            //? }
             pass.setUniform("Sampler0", input, sampler)
-            *///? }
             pass.setUniform("BlurConfig", ubo)
             pass.disableScissor()
             pass.draw(3, 1, 0, 0)

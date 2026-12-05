@@ -2,6 +2,7 @@ package cn.hkim.addon.config.clickgui
 
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.input.InputCompat
 import cn.hkim.addon.config.ModuleConfig
 import cn.hkim.addon.config.Setting
 import cn.hkim.addon.config.settings.ColorSetting
@@ -17,9 +18,7 @@ import cn.hkim.addon.gui.SkikoEditBox
 import cn.hkim.addon.gui.SkikoTooltip.drawTooltip
 import cn.hkim.addon.gui.screen.HudEditScreen
 import cn.hkim.addon.hud.Bounds
-import cn.hkim.addon.utils.ColorUtils
-import cn.hkim.addon.utils.HudUtils
-import cn.hkim.addon.utils.playSoundAtPlayer
+import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.render.Easing
 import cn.hkim.addon.utils.render.GuiAnimation
 import cn.hkim.addon.utils.render.island.*
@@ -43,7 +42,6 @@ import net.minecraft.client.input.PreeditEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
 import kotlin.math.max
-import cn.hkim.addon.compat.input.InputCompat
 
 class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.literal("Click GUI")) {
     private var guiX = 0f
@@ -232,7 +230,17 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
     private fun canAnimateFromIsland(): Boolean =
         DynamicIsland.enabled && parent == null && (mc.gui.screen() == null || mc.gui.screen() === this)
 
+    //? if 26.3 {
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        renderScreen(graphics, mouseX, mouseY, delta)
+    }
+    //? } else {
+    /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        renderScreen(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt(), mc.deltaTracker.getGameTimeDeltaPartialTick(false))
+    }
+    *///? }
+
+    private fun renderScreen(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val progress = if (animateFromIsland) openAnim.getValue() else if (closing) 0f else 1f
         if (progress <= 0f && !closing) return
 
@@ -493,10 +501,17 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
         return super.preeditUpdated(event)
     }
 
+    //? if 26.3 {
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
         if (mc.level != null) return
         super.extractBackground(graphics, mouseX, mouseY, a)
     }
+    //? } else {
+    /*override fun extractBackground(graphics: GuiGraphicsExtractor) {
+        if (mc.level != null) return
+        super.extractBackground(graphics)
+    }
+    *///? }
 
     override fun extractMenuBackground(graphics: GuiGraphicsExtractor) {}
     override fun isPauseScreen() = false

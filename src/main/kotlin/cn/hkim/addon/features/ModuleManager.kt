@@ -42,6 +42,7 @@ object ModuleManager {
     private fun initHudRenderHook() {
         if (hudHookRegistered) return
         hudHookRegistered = true
+        //? if 26.3 {
         HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP,
             Identifier.fromNamespaceAndPath("hkim", "hud_elements")
         ) { graphics, tick ->
@@ -53,6 +54,19 @@ object ModuleManager {
             }
             DynamicIsland.renderStandalone(graphics)
         }
+        //? } else {
+        /*HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP,
+            Identifier.fromNamespaceAndPath("hkim", "hud_elements")
+        ) { graphics ->
+            if (mc.gui.hud.isHidden || mc.gui.screen() is HudEditScreen) return@attachElementBefore
+            for (module in modules) {
+                if (module.enabled) {
+                    module.render(graphics, mc.deltaTracker)
+                }
+            }
+            DynamicIsland.renderStandalone(graphics)
+        }
+        *///? }
         Hkim.logger.info("HUD element render hook registered.")
     }
 

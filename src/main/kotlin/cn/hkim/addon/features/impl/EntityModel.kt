@@ -81,11 +81,7 @@ object EntityModel : Module("Entity Model", "Bounces and spins the models of ent
 
         if (spin) yaw += spinAngle()
 
-        //? if 26.2 {
-        if (yaw != 0f) poseStack.mulPose(Quaternionf().rotateY(toRadians(yaw)))
-        //? } else {
-        //if (yaw != 0f) poseStack.rotate(Quaternionf().rotateY(toRadians(yaw)))
-        //? }
+        if (yaw != 0f) poseStack.rotate(Quaternionf().rotateY(toRadians(yaw)))
         if (x != 0f || y != 0f || z != 0f) poseStack.translate(x, y, z)
     }
 

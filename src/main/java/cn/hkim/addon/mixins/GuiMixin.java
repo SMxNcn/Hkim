@@ -35,11 +35,19 @@ public class GuiMixin {
         return player.getEffectBlendFactor(effect, delta);
     }
 
+    //? if 26.3 {
     @Inject(method = "extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/client/DeltaTracker;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V", at = @At("HEAD"))
     private void onExtractSlotRarityBackground(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker delta, Player player, ItemStack item, int slot, CallbackInfo ci) {
         ItemFeatures.drawRarityBackground(graphics, x, y, item);
     }
+    //? } else {
+    /*@Inject(method = "extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V", at = @At("HEAD"))
+    private void onExtractSlotRarityBackground(GuiGraphicsExtractor graphics, int x, int y, Player player, ItemStack item, int slot, CallbackInfo ci) {
+        ItemFeatures.drawRarityBackground(graphics, x, y, item);
+    }
+    *///? }
 
+    //? if 26.3 {
     @WrapMethod(method = "extractTabList")
     private void hkim$tabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
         boolean drawCollapsingList = TabAnimation.begin(graphics);
@@ -51,4 +59,5 @@ public class GuiMixin {
             TabAnimation.end(graphics);
         }
     }
+    //? }
 }

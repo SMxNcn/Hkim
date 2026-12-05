@@ -55,7 +55,19 @@ class ActionInputScreen(
         )
     }
 
+    //? if 26.3 {
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        renderDialog(graphics)
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+    }
+    //? } else {
+    /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        renderDialog(graphics)
+        super.extractRenderState(graphics)
+    }
+    *///? }
+
+    private fun renderDialog(graphics: GuiGraphicsExtractor) {
         val titleWidth = font.width("Movement Actions Editor")
         val textX = dialogX + contentWidth / 2 - titleWidth / 2
         val textY = dialogY - 20
@@ -77,8 +89,6 @@ class ActionInputScreen(
         drawKey(graphics, "S", startX + (btnSize + gap) * 2, startY, back)
         drawKey(graphics, "D", startX + (btnSize + gap) * 3, startY, right)
         drawKey(graphics, "L", startX + (btnSize + gap) * 4, startY, leftClick)
-
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
     }
 
     private fun drawKey(graphics: GuiGraphicsExtractor, label: String, x: Int, y: Int, active: Boolean) {

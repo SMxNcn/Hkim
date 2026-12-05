@@ -24,9 +24,7 @@ import net.minecraft.world.level.block.*
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
-//? if 26.3 {
-//import net.minecraft.world.entity.decoration.Cushion
-//? }
+import net.minecraft.world.entity.decoration.Cushion
 
 inline val ItemStack.customData: CompoundTag
     get() = getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()
@@ -208,13 +206,8 @@ fun lookingAtUsableBlock(): Boolean {
 
         is LeverBlock, is DiodeBlock, is SignBlock, is CaveVines, is NoteBlock, is DaylightDetectorBlock,
         is CakeBlock, is BellBlock, is JukeboxBlock, is DragonEggBlock, is SweetBerryBushBlock,
-        //? if 26.2 {
-        is RedStoneWireBlock, is RespawnAnchorBlock, is ChiseledBookShelfBlock, is ShelfBlock,
+        is RedstoneWireBlock, is RespawnAnchorBlock, is ChiseledBookShelfBlock, is ShelfBlock,
         is DecoratedPotBlock
-        //? } else {
-        /*is RedstoneWireBlock, is RespawnAnchorBlock, is ChiseledBookShelfBlock, is ShelfBlock,
-        is DecoratedPotBlock
-        *///? }
             -> true
 
         else -> false
@@ -232,7 +225,5 @@ private val Entity.isInteractable: Boolean
     get() =
         this is AbstractVillager || this is VehicleEntity || this is AbstractHorse ||
         this is Pig || this is Strider || this is HappyGhast ||
-        this is ItemFrame || this is ArmorStand
-        //? if 26.3 {
-        //|| this is Cushion
-        //? }
+        this is ItemFrame || this is ArmorStand ||
+        this is Cushion

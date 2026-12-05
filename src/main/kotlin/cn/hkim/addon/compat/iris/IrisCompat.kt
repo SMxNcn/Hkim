@@ -1,14 +1,16 @@
 package cn.hkim.addon.compat.iris
 
 import cn.hkim.addon.utils.render.CustomRenderType
-//? if 26.2 {
-import com.mojang.blaze3d.pipeline.RenderPipeline
+//? if 26.3 {
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //? } else {
-//import com.mojang.renderpearl.api.pipeline.RenderPipeline
+//import com.mojang.blaze3d.pipeline.RenderPipeline
 //? }
 import net.fabricmc.loader.api.FabricLoader
+//? if 26.3 {
 import net.irisshaders.iris.api.v0.IrisApi
 import net.irisshaders.iris.api.v0.IrisProgram
+//? }
 import net.minecraft.client.renderer.rendertype.RenderType
 
 enum class IrisShaderType {
@@ -19,7 +21,9 @@ enum class IrisShaderType {
 interface IrisCompatibility {
     fun registerPipeline(pipeline: RenderPipeline, shaderType: IrisShaderType) {}
     fun registerRenderType(pipeline: RenderType, shaderType: IrisShaderType) {
+        //? if 26.3 {
         registerPipeline(pipeline.pipeline(), shaderType)
+        //? }
     }
 
     companion object : IrisCompatibility by resolve() {
@@ -31,6 +35,7 @@ interface IrisCompatibility {
     }
 }
 
+//? if 26.3 {
 internal object IrisCompatImpl : IrisCompatibility {
     private val instance by lazy { IrisApi.getInstance() }
 
@@ -42,7 +47,14 @@ internal object IrisCompatImpl : IrisCompatibility {
         instance.assignPipeline(pipeline, type)
     }
 }
+//? }
 
 internal object IrisCompatNoOp : IrisCompatibility
 
-internal fun resolve(): IrisCompatibility = if (FabricLoader.getInstance().isModLoaded("iris")) IrisCompatImpl else IrisCompatNoOp
+internal fun resolve(): IrisCompatibility {
+    //? if 26.3 {
+    return if (FabricLoader.getInstance().isModLoaded("iris")) IrisCompatImpl else IrisCompatNoOp
+    //? } else {
+    //return IrisCompatNoOp
+    //? }
+}
