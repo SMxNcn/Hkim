@@ -28,20 +28,21 @@ object ModuleList : Module("Module List", "Enabled features list.") {
     private val moduleNames: List<String>
         get() = ModuleManager.getEnabledToName()
 
-    private val hud by HudElement("Array List", "Render enabled modules.") { graphics ->
+    private val hud by HudElement("Array List", "Render enabled modules.",
+        alignment = HudAlignment.TOP_RIGHT
+    ) { graphics ->
         if (this@ModuleList.enabled && !mc.gui.hud.isHidden) {
             this@ModuleList.renderContent(graphics)
         } else {
             Pair(0f, 0f)
         }
     }.onFirstRender { hud ->
-        val size = mc.font.lineHeight.toFloat()
-        val maxW = moduleNames.maxOfOrNull { if (skikoRender) skikoTextWidth(it, size) else mc.font.width(it).toFloat() } ?: 50f
-        hud.anchorX = mc.window.guiScaledWidth - (maxW + 6f) - 2f
+        hud.anchorX = -2f
         hud.anchorY = 4f
     }
 
     private fun renderContent(graphics: GuiGraphicsExtractor): Pair<Float, Float> {
+        hud.syncAlignmentToPosition()
         val names = moduleNames
         if (names.isEmpty()) return Pair(0f, 0f)
 

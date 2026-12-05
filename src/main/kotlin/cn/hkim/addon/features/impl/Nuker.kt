@@ -60,6 +60,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private const val SCAN_RADIUS = 5.0
     private const val CLUSTER_RADIUS = 2.0
     private const val CLUSTER_RADIUS_SQ = CLUSTER_RADIUS * CLUSTER_RADIUS
+    private const val PENDING_BREAK_TIMEOUT = 20L  // ticks; bounded hold after a pre-aim clear
 
     private var currentTarget: BlockPos? = null
     private var currentHitPos: Vec3? = null
@@ -67,6 +68,9 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private var hasMineralsInRange = false
 
     private var lastTargetPos: BlockPos? = null
+
+    private var pendingBreakPos: BlockPos? = null
+    private var pendingBreakDeadline = 0L
 
     private var wasScreenOpen = false
     private var screenJustClosed = false
@@ -89,13 +93,20 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         if (!enabled) return
 
         cachedAllowedTypes = null
-        val player = mc.player ?: return
-        val level = mc.level ?: return
+        val player = mc.player
+        val level = mc.level
+        if (player == null || level == null) {
+            holdKey(mc.options.keyAttack, false)
+            holdKey(mc.options.keyUse, false)
+            pendingBreakPos = null
+            return
+        }
         val screenOpen = mc.gui.screen() != null
 
         if (screenOpen) {
             holdKey(mc.options.keyAttack, false)
             holdKey(mc.options.keyUse, false)
+            pendingBreakPos = null
             Pingless.reset()
             wasScreenOpen = true
             return
@@ -159,6 +170,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
                         lastTargetPos = aimTarget
                         Pingless.reset()
                         clearTarget()
+                        markPendingBreak(aimTarget, player)
                     }
                 } else if (Pingless.hasStarted) {
                     val destroyProgress = (mc.gameMode as MultiPlayerGameModeAccessor?)?.destroyProgress ?: 0f
@@ -168,6 +180,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
                             lastTargetPos = aimTarget
                             Pingless.reset()
                             clearTarget()
+                            markPendingBreak(aimTarget, player)
                         }
                     }
                 }
@@ -181,6 +194,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
                 currentHitPos = t.hitPos
                 currentMineral = t.mineralType
                 targetAcquiredTime = System.currentTimeMillis()
+                pendingBreakPos = null
             }
         }
 
@@ -191,8 +205,14 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         if (targetType == 4) {
             executeTimiteAction(player)
         } else {
+            val pending = pendingBreakPos
+            val pendingActive = pending != null &&
+                player.tickCount.toLong() <= pendingBreakDeadline &&
+                HitPosHelper.matchesAnyMineral(level.getBlockState(pending))
+            if (!pendingActive) pendingBreakPos = null
+
             val stillMining = mc.gameMode?.isDestroying == true
-            holdKey(mc.options.keyAttack, currentTarget != null || stillMining)
+            holdKey(mc.options.keyAttack, currentTarget != null || (pendingActive && stillMining))
         }
     }
 
@@ -208,19 +228,31 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         (gameMode as? MultiPlayerGameModeAccessor)?.setDestroyBlockPos(null)
     }
 
+    private fun markPendingBreak(pos: BlockPos, player: Player) {
+        pendingBreakPos = pos.immutable()
+        pendingBreakDeadline = player.tickCount.toLong() + PENDING_BREAK_TIMEOUT
+    }
+
     @EventHandler
     private fun onBlockUpdate(event: WorldEvent.BlockUpdate) {
+        if (event.pos == pendingBreakPos) pendingBreakPos = null
         val target = currentTarget
         if (target != null && event.pos == target) {
-            if (!HitPosHelper.matchesAnyMineral(event.newState)) {
-                Pingless.reset()
-                lastTargetPos = target
-                clearTarget()
-            } else {
-                abortCurrentMining()
-                Pingless.reset()
-                lastTargetPos = target
-                clearTarget()
+            val newIsMineral = HitPosHelper.matchesAnyMineral(event.newState)
+            val sameBlock = event.oldState.block === event.newState.block
+            when {
+                sameBlock && newIsMineral -> Unit
+                !newIsMineral -> {
+                    Pingless.reset()
+                    lastTargetPos = target
+                    clearTarget()
+                }
+                else -> {
+                    abortCurrentMining()
+                    Pingless.reset()
+                    lastTargetPos = target
+                    clearTarget()
+                }
             }
         }
         if (targetType == 4 && HitPosHelper.matchesAnyMineral(event.oldState)
@@ -311,6 +343,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
 
     override fun onEnable() {
         lastTargetPos = null
+        pendingBreakPos = null
         Pingless.reset()
         val player = mc.player ?: return
         val held = player.mainHandItem
@@ -338,6 +371,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         holdKey(mc.options.keyUse, false)
         clearTarget()
         lastTargetPos = null
+        pendingBreakPos = null
         Pingless.reset()
         hasMineralsInRange = false
         cachedAllowedTypes = null

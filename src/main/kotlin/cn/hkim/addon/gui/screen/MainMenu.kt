@@ -7,11 +7,11 @@ import cn.hkim.addon.features.impl.MainMenuModule
 import cn.hkim.addon.gui.Background
 import cn.hkim.addon.gui.ClientButton
 import cn.hkim.addon.utils.mcVersion
-import cn.hkim.addon.utils.withColor
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRectWithBorder
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoGradientText
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoText
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoTextWidth
+import cn.hkim.addon.utils.withColor
 import com.terraformersmc.modmenu.gui.ModsScreen
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen

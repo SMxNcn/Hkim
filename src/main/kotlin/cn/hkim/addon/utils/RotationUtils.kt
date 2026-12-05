@@ -3,12 +3,10 @@ package cn.hkim.addon.utils
 import cn.hkim.addon.Hkim.mc
 import net.minecraft.util.Mth
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.round
-import kotlin.math.sqrt
+import kotlin.math.*
 
 object RotationUtils {
+
     class Rotation(var yaw: Float, var pitch: Float) {
         override fun toString(): String = "Rotation{yaw=$yaw, pitch=$pitch}"
 
@@ -53,9 +51,13 @@ object RotationUtils {
     }
 
     fun exponentialSmooth(current: Float, target: Float, factor: Float): Float {
-        val diff = wrapAngleTo180(target - current)
-        val factor = factor.coerceIn(0.01f, 1.0f)
-        return current + diff * factor
+        val f = factor.coerceIn(0.01f, 1.0f)
+        val steps = (mc.frameTimeNs / (1_000_000_000.0 / 200.0)).coerceIn(0.0, 10.0)
+//        val frameFactor = 1.0 - (1.0 - f).pow(steps)
+        val deltaSeconds = mc.frameTimeNs / 1_000_000_000.0
+        val targetPerSecond = 1.0 - (1.0 - f).pow(300.0)
+        val frameFactor = 1.0 - (1.0 - targetPerSecond).pow(deltaSeconds)
+        return current + wrapAngleTo180(target - current) * frameFactor.toFloat()
     }
 
     fun vec3ToRotation(vec: Vec3): Rotation {
