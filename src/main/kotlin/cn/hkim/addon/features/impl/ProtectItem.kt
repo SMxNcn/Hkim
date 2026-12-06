@@ -1,6 +1,5 @@
 package cn.hkim.addon.features.impl
 
-import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.input.InputCompat
 import cn.hkim.addon.config.settings.BooleanSetting
@@ -14,15 +13,10 @@ import cn.hkim.addon.compat.hoveredSlotCompat
 import cn.hkim.addon.mixins.accessors.AbstractContainerScreenAccessor
 import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.skyblock.LocationUtils
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import meteordevelopment.orbit.EventHandler
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.Path
 
 @ModuleInfo("protect_item", Category.SKYBLOCK, true)
 object ProtectItem : Module("Protect Item", "Protect your item.") {
@@ -30,8 +24,7 @@ object ProtectItem : Module("Protect Item", "Protect your item.") {
     private val renderProtectTag by BooleanSetting("Render Protect", "Render protect tag on items.", false)
     private val protectKeybind by KeybindSetting("Protect Keybind", "Key to protect item in inventory", InputCompat.KEY_V)
 
-    private val dataFile = File(File(FabricLoader.getInstance().configDir.toFile(), "hkim/data"), "protected_items.json")
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val dataFile: Path = PathUtils.file("protected_items.json", "data")
     private val protectedIds = mutableSetOf<String>()
     private inline val ItemStack.isAutoProtectable: Boolean
         get() = this.itemUpgradeLevel >= 1 || this.isRecombobulated
@@ -110,24 +103,13 @@ object ProtectItem : Module("Protect Item", "Protect your item.") {
     private fun containsUUID(uuid: String): Boolean = protectedIds.contains(uuid.trim().lowercase())
 
     fun loadUUID() {
-        if (!dataFile.exists()) return
-        try {
-            val json = Files.readString(dataFile.toPath(), StandardCharsets.UTF_8)
-            val loaded: List<String> = gson.fromJson(json, object : TypeToken<List<String>>() {}.type) ?: return
-            protectedIds.clear()
-            protectedIds.addAll(loaded.map { it.trim().lowercase() })
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to load protected items: ${e.message}")
-        }
+        val loaded = JsonIO.readOrNull<List<String>>(dataFile) ?: return
+        protectedIds.clear()
+        protectedIds.addAll(loaded.map { it.trim().lowercase() })
     }
 
     private fun save() {
-        dataFile.parentFile.mkdirs()
-        try {
-            Files.writeString(dataFile.toPath(), gson.toJson(protectedIds.toList()), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save protected items: ${e.message}")
-        }
+        JsonIO.write(dataFile, protectedIds.toList())
     }
 
     @JvmStatic

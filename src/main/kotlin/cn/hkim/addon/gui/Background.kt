@@ -4,9 +4,9 @@ import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.features.impl.MainMenuModule
+import cn.hkim.addon.utils.PathUtils
 import cn.hkim.addon.utils.render.CustomRenderPipelines
 import com.mojang.blaze3d.platform.NativeImage
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 //? if 26.3 {
@@ -26,9 +26,7 @@ object Background {
     private const val FADE_DURATION = 1000L
     private const val BG_URL = "https://gitee.com/mixturedg/hkim-repo/raw/master/bg/bg0.png"
 
-    private val cacheDir: Path by lazy {
-        FabricLoader.getInstance().configDir.resolve("hkim/backgrounds").also { it.toFile().mkdirs() }
-    }
+    private val cacheDir: Path = PathUtils.subDir("backgrounds")
 
     private val backgrounds = mutableListOf<Identifier>()
 

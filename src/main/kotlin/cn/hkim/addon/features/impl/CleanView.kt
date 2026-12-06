@@ -75,10 +75,10 @@ object CleanView : Module("Clean View", "Hides unwanted renderings.") {
     }
 
     @JvmStatic
-    fun shouldHideOffhandSlot(): Boolean = enabled && hideOffhandSlot && LocationUtils.inSkyBlock
+    fun shouldHideOffhandSlot(): Boolean = LocationUtils.inSkyBlock && (EquipmentPanel.enabled || (enabled && hideOffhandSlot))
 
     @JvmStatic
-    fun isHiddenOffhandSlot(slot: Slot): Boolean = shouldHideOffhandSlot() && slot.noItemIcon == InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD
+    fun isHiddenOffhandSlot(slot: Slot): Boolean = shouldHideOffhandSlot() && slot.noItemIcon === InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD
 
     @JvmStatic
     fun shouldHideRecipeBook(): Boolean = enabled && hideRecipeBook && LocationUtils.inSkyBlock

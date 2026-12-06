@@ -1,6 +1,5 @@
 package cn.hkim.addon.features.impl
 
-import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.config.settings.ColorSetting
 import cn.hkim.addon.events.impl.RenderEvent
@@ -10,24 +9,21 @@ import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.utils.Colors
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import cn.hkim.addon.utils.clean
 import cn.hkim.addon.utils.render.drawWireFrameBox
 import cn.hkim.addon.utils.renderBoundingBox
 import cn.hkim.addon.utils.skyblock.Island
 import cn.hkim.addon.utils.skyblock.LocationUtils
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import meteordevelopment.orbit.EventHandler
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
 import java.awt.Color
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.Path
 
 @ModuleInfo("custom_highlight", Category.RENDER, false)
 object CustomHighlight : Module("Custom Highlight", "Highlight custom entities in specified SkyBlock islands.") {
@@ -37,9 +33,7 @@ object CustomHighlight : Module("Custom Highlight", "Highlight custom entities i
     private val trackedEntities = mutableSetOf<Entity>()
     private val playerRegex = Regex("^\\[\\d{1,3}]\\s[a-zA-Z0-9_]{1,16}.*")
 
-    private val configDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim")
-    private val dataFile = File(configDir, "custom_highlight.json")
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val dataFile: Path = PathUtils.file("custom_highlight.json")
 
     init {
         loadEntries()
@@ -117,25 +111,13 @@ object CustomHighlight : Module("Custom Highlight", "Highlight custom entities i
     }
 
     private fun loadEntries() {
-        if (!dataFile.exists()) return
-        try {
-            val json = Files.readString(dataFile.toPath(), StandardCharsets.UTF_8)
-            val type = object : TypeToken<List<HighlightEntry>>() {}.type
-            val loaded: List<HighlightEntry> = gson.fromJson(json, type) ?: return
-            entries.clear()
-            entries.addAll(loaded)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to load entries: ${e.message}")
-        }
+        val loaded = JsonIO.readOrNull<List<HighlightEntry>>(dataFile) ?: return
+        entries.clear()
+        entries.addAll(loaded)
     }
 
     private fun saveEntries() {
-        configDir.mkdirs()
-        try {
-            Files.writeString(dataFile.toPath(), gson.toJson(entries), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save entries: ${e.message}")
-        }
+        JsonIO.write(dataFile, entries)
     }
 
     private fun findHighlightTarget(level: Level, stand: ArmorStand): Entity? {

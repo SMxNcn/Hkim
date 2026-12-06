@@ -1,6 +1,5 @@
 package cn.hkim.addon.features.impl
 
-import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.config.settings.ActionSetting
 import cn.hkim.addon.config.settings.NumberSetting
@@ -10,16 +9,11 @@ import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.utils.*
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import meteordevelopment.orbit.EventHandler
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ContainerInput
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.Path
 
 @ModuleInfo("auto_sell", Category.SKYBLOCK)
 object AutoSell : Module("Auto Sell", "Automatically sell items in trades or cookie menus.") {
@@ -34,9 +28,7 @@ object AutoSell : Module("Auto Sell", "Automatically sell items in trades or coo
 
     private var lastClickTime = 0L
 
-    private val dataDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim/data")
-    private val sellFile = File(dataDir, "sell_list.json")
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val sellFile: Path = PathUtils.file("sell_list.json", "data")
 
     private val _sellList = mutableSetOf<String>()
     val sellList: MutableSet<String> get() = _sellList
@@ -46,24 +38,13 @@ object AutoSell : Module("Auto Sell", "Automatically sell items in trades or coo
     }
 
     fun loadSellList() {
-        if (!sellFile.exists()) return
-        try {
-            val content = Files.readString(sellFile.toPath(), StandardCharsets.UTF_8)
-            val list: List<String> = gson.fromJson(content, object : TypeToken<List<String>>() {}.type)
-            _sellList.clear()
-            _sellList.addAll(list)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to load sell list: ${e.message}")
-        }
+        val list = JsonIO.readOrNull<List<String>>(sellFile) ?: return
+        _sellList.clear()
+        _sellList.addAll(list)
     }
 
     fun saveSellList() {
-        dataDir.mkdirs()
-        try {
-            Files.writeString(sellFile.toPath(), gson.toJson(_sellList.toList()), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save sell list: ${e.message}")
-        }
+        JsonIO.write(sellFile, _sellList.toList())
     }
 
     @EventHandler

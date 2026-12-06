@@ -1,13 +1,12 @@
 package cn.hkim.addon.utils.waypoints
 
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import cn.hkim.addon.utils.modMessage
 import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.core.BlockPos
-import java.io.File
-import java.io.FileReader
-import java.io.FileWriter
+import java.nio.file.Files
+import java.nio.file.Path
 
 object FarmingWaypoints {
     private val gson = GsonBuilder().setPrettyPrinting().registerTypeAdapter(Action::class.java, ActionAdapter()).create()
@@ -36,37 +35,39 @@ object FarmingWaypoints {
         val leftClick: Boolean = false
     )
 
-    private val waypointsDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim/waypoints")
+    private val waypointsDir: Path = PathUtils.subDir("waypoints")
 
     fun listFiles(): List<String> {
-        if (!waypointsDir.exists()) return emptyList()
-        return waypointsDir.listFiles { _, name -> name.endsWith(".json") }
-            ?.map { it.nameWithoutExtension }
-            ?: emptyList()
+        if (!Files.isDirectory(waypointsDir)) return emptyList()
+        Files.list(waypointsDir).use { stream ->
+            return stream
+                .map { it.fileName.toString() }
+                .filter { it.endsWith(".json") }
+                .map { it.removeSuffix(".json") }
+                .toList()
+        }
     }
 
     fun load(filename: String) {
         activeFile = filename
         currentWaypoints.clear()
-        val file = File(waypointsDir, "$filename.json")
-        if (!file.exists()) {
-            file.parentFile.mkdirs()
-            file.createNewFile()
+        val file = PathUtils.file(waypointsDir, filename, "json")
+        if (Files.notExists(file)) {
+            runCatching { Files.createFile(file) }
+                .onFailure { modMessage("§cFailed to create waypoint file: ${it.message}") }
             modMessage("§7Created & loaded empty waypoint file: §b$filename.json")
             return
         }
 
-        try {
-            val type = object : TypeToken<List<WaypointData>>() {}.type
-            val loaded: List<WaypointData> = gson.fromJson(FileReader(file), type)
-            currentWaypoints.clear()
-            currentWaypoints.addAll(loaded)
-            reindexWaypoints()
-            modMessage("§7Loaded ${currentWaypoints.size} waypoints from §b$filename.json")
-        } catch (e: Exception) {
-            modMessage("§cFailed to load waypoints: ${e.message}")
-            e.printStackTrace()
+        val loaded = JsonIO.readOrNull<List<WaypointData>>(file, gson)
+        if (loaded == null) {
+            modMessage("§cFailed to load waypoints.")
+            return
         }
+        currentWaypoints.clear()
+        currentWaypoints.addAll(loaded)
+        reindexWaypoints()
+        modMessage("§7Loaded ${currentWaypoints.size} waypoints from §b$filename.json")
     }
 
     fun unload() {
@@ -112,24 +113,22 @@ object FarmingWaypoints {
             return
         }
         currentWaypoints.clear()
-        val file = File(waypointsDir, "$activeFile.json")
-        if (!file.exists()) {
+        val file = PathUtils.file(waypointsDir, activeFile, "json")
+        if (Files.notExists(file)) {
             modMessage("§c$activeFile.json not found.")
             return
         }
 
-        try {
-            val type = object : TypeToken<List<WaypointData>>() {}.type
-            val loaded: List<WaypointData> = gson.fromJson(FileReader(file), type)
-
-            val newWaypoints = loaded.toMutableList()
-            currentWaypoints.addAll(newWaypoints)
-            reindexWaypoints()
-
-            modMessage("§7Reloaded ${currentWaypoints.size} waypoints. §8[$activeFile]§r")
-        } catch (e: Exception) {
-            modMessage("§cFailed to reload waypoints. (${e.message})")
+        val loaded = JsonIO.readOrNull<List<WaypointData>>(file, gson)
+        if (loaded == null) {
+            modMessage("§cFailed to reload waypoints.")
+            return
         }
+
+        currentWaypoints.addAll(loaded)
+        reindexWaypoints()
+
+        modMessage("§7Reloaded ${currentWaypoints.size} waypoints. §8[$activeFile]§r")
     }
 
     private fun reindexWaypoints() {
@@ -143,12 +142,9 @@ object FarmingWaypoints {
 
     private fun saveAsync() {
         if (activeFile.isBlank()) return
-        val file = File(waypointsDir, "$activeFile.json")
-        file.parentFile.mkdirs()
-        try {
-            FileWriter(file).use { gson.toJson(currentWaypoints, it) }
-        } catch (e: Exception) {
-            modMessage("§cFailed to save waypoints: ${e.message}")
+        val file = PathUtils.file(waypointsDir, activeFile, "json")
+        if (!JsonIO.write(file, currentWaypoints, gson)) {
+            modMessage("§cFailed to save waypoints.")
         }
     }
 }

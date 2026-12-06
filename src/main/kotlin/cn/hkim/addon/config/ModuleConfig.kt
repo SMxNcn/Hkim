@@ -5,37 +5,31 @@ import cn.hkim.addon.config.settings.*
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleManager
 import cn.hkim.addon.utils.ColorUtils
-import com.google.gson.GsonBuilder
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import com.google.gson.JsonObject
-import net.fabricmc.loader.api.FabricLoader
-import java.io.File
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 object ModuleConfig {
-    private val configDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim")
-    private val configFile = File(configDir, "hkim-config.json")
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val configFile: Path = PathUtils.file("hkim-config.json")
+    private val bakDir: Path = PathUtils.subDir("bak")
 
     private var lastSaveTime = 0L
-
-    private val bakDir = File(configDir, "bak")
     private var backupDoneToday = false
 
     fun loadConfig() {
-        if (!configFile.exists()) {
+        if (Files.notExists(configFile)) {
             Hkim.logger.info("Config file not found, using defaults.")
             return
         }
 
-        try {
-            val jsonContent = Files.readString(configFile.toPath(), StandardCharsets.UTF_8)
-            val rootJson = gson.fromJson(jsonContent, JsonObject::class.java) ?: return
-
+        val rootJson = JsonIO.readOrNull<JsonObject>(configFile)
+        if (rootJson != null) {
             for (module in ModuleManager.getAll()) {
                 val moduleJson = rootJson.getAsJsonObject(module.id) ?: continue
                 if (moduleJson.has("enabled")) {
@@ -44,9 +38,6 @@ object ModuleConfig {
                 applySettingsToModule(module, moduleJson)
                 module.hudElements.forEach { it.loadFrom(moduleJson) }
             }
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to load config: ${e.message}")
-            e.printStackTrace()
         }
 
         createBackup()
@@ -65,17 +56,7 @@ object ModuleConfig {
     }
 
     private fun saveConfigInternal() {
-        configDir.mkdirs()
-        try {
-            val rootJson = buildConfigJson()
-            val tempFile = File(configDir, "hkim-config.json.tmp")
-
-            Files.writeString(tempFile.toPath(), gson.toJson(rootJson), StandardCharsets.UTF_8)
-            Files.move(tempFile.toPath(), configFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save config: ${e.message}")
-            e.printStackTrace()
-        }
+        JsonIO.write(configFile, buildConfigJson())
     }
 
     private fun buildConfigJson(): JsonObject {
@@ -99,15 +80,14 @@ object ModuleConfig {
         if (backupDoneToday) return
 
         try {
-            if (!configFile.exists()) return
+            if (Files.notExists(configFile)) return
 
-            bakDir.mkdirs()
             val dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-            val bakFile = File(bakDir, "${dateStr}_hkim-config.json")
+            val bakFile = bakDir.resolve("${dateStr}_hkim-config.json")
 
-            Files.copy(configFile.toPath(), bakFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            Files.copy(configFile, bakFile, StandardCopyOption.REPLACE_EXISTING)
             backupDoneToday = true
-            Hkim.logger.info("Config backup created: ${bakFile.name}")
+            Hkim.logger.info("Config backup created: ${bakFile.fileName}")
         } catch (e: Exception) {
             Hkim.logger.error("Failed to create config backup: ${e.message}")
         }

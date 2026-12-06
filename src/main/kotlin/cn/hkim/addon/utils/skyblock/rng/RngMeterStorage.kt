@@ -1,13 +1,12 @@
 package cn.hkim.addon.utils.skyblock.rng
 
 import cn.hkim.addon.Hkim
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
-import net.fabricmc.loader.api.FabricLoader
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Locale
 
 object RngMeterStorage {
@@ -24,7 +23,7 @@ object RngMeterStorage {
 
     private val gson = GsonBuilder().setPrettyPrinting().create()
     private val colorCodeRegex = Regex("""§([0-9a-fA-F])""")
-    private val dataFile = File(File(FabricLoader.getInstance().configDir.toFile(), "hkim/data"), "rng_meter.json")
+    private val dataFile: Path = PathUtils.file("rng_meter.json", "data")
     private val meters = mutableMapOf<String, MeterData>()
 
     @Volatile
@@ -150,50 +149,38 @@ object RngMeterStorage {
     }
 
     private fun loadMeters() {
-        if (!dataFile.exists()) return
+        val root = JsonIO.readOrNull<JsonObject>(dataFile) ?: return
 
-        try {
-            val root = gson.fromJson(Files.readString(dataFile.toPath(), StandardCharsets.UTF_8), JsonObject::class.java)
-                ?: return
+        for ((key, element) in root.entrySet()) {
+            val obj = element.asJsonObject
+            val itemElement = obj.get("item")
+            val item = if (itemElement != null && !itemElement.isJsonNull) itemElement.asString else null
+            val storedNeeded = obj.get("needed")?.asLong ?: 0L
 
-            for ((key, element) in root.entrySet()) {
-                val obj = element.asJsonObject
-                val itemElement = obj.get("item")
-                val item = if (itemElement != null && !itemElement.isJsonNull) itemElement.asString else null
-                val storedNeeded = obj.get("needed")?.asLong ?: 0L
-
-                val needed = item?.let { getNeeded(key, it) } ?: storedNeeded
-                val data = MeterData(
-                    score = obj.get("score")?.asLong ?: 0L,
-                    needed = needed,
-                    item = item,
-                )
-                if (data.score == 0L && data.needed == 0L && data.item == null) continue
-                meters[key] = data
-            }
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to load RNG meter data.", e)
+            val needed = item?.let { getNeeded(key, it) } ?: storedNeeded
+            val data = MeterData(
+                score = obj.get("score")?.asLong ?: 0L,
+                needed = needed,
+                item = item,
+            )
+            if (data.score == 0L && data.needed == 0L && data.item == null) continue
+            meters[key] = data
         }
     }
 
     private fun save() {
-        try {
-            dataFile.parentFile?.mkdirs()
-            val root = JsonObject()
+        val root = JsonObject()
 
-            for ((key, data) in meters) {
-                if (data.score == 0L && data.needed == 0L && data.item == null) continue
+        for ((key, data) in meters) {
+            if (data.score == 0L && data.needed == 0L && data.item == null) continue
 
-                val obj = JsonObject()
-                obj.addProperty("score", data.score)
-                obj.addProperty("needed", data.needed)
-                data.item?.let { obj.addProperty("item", it) }
-                root.add(key, obj)
-            }
-
-            Files.writeString(dataFile.toPath(), gson.toJson(root), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save RNG meter data.", e)
+            val obj = JsonObject()
+            obj.addProperty("score", data.score)
+            obj.addProperty("needed", data.needed)
+            data.item?.let { obj.addProperty("item", it) }
+            root.add(key, obj)
         }
+
+        JsonIO.write(dataFile, root)
     }
 }

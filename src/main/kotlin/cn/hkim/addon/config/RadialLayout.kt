@@ -1,17 +1,19 @@
 package cn.hkim.addon.config
 
 import cn.hkim.addon.Hkim
+import cn.hkim.addon.utils.FileIO
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import com.google.gson.*
 import com.google.gson.reflect.TypeToken
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import java.io.File
 import java.lang.reflect.Type
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.Path
 
 class RadialEntry {
     var item: String = ""
@@ -25,9 +27,8 @@ object RadialLayout {
     private const val NAMESPACE = "minecraft:"
     val PROFILE_NAMES: List<String> = List(5) { "Profile ${it + 1}" }
 
-    private val configDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim")
-    private val configFile = File(configDir, "radial_menu.json")
-    private val backupFile = File(configDir, "radial_menu.json.bak")
+    private val configFile: Path = PathUtils.file("radial_menu.json")
+    private val backupFile: Path = PathUtils.file("radial_menu.json.bak")
     private val gson = GsonBuilder()
         .setPrettyPrinting()
         .disableHtmlEscaping()
@@ -120,23 +121,18 @@ object RadialLayout {
         profiles.clear()
         profiles.putAll(defaultProfiles())
 
-        if (!configFile.exists()) {
+        if (Files.notExists(configFile)) {
             save()
             return
         }
 
-        val text = runCatching { Files.readString(configFile.toPath(), StandardCharsets.UTF_8) }.getOrNull()
+        val text = FileIO.readBytes(configFile)?.let { String(it, StandardCharsets.UTF_8) }
         val loaded = text?.let { runCatching { readProfiles(JsonParser.parseString(it)) }.getOrNull() }
         if (loaded == null) backup(text) else applyLoaded(loaded)
     }
 
     fun save() {
-        try {
-            configDir.mkdirs()
-            Files.writeString(configFile.toPath(), gson.toJson(profiles), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Hkim.logger.error("Failed to save radial menu layout: ${e.message}")
-        }
+        JsonIO.write(configFile, profiles, gson)
     }
 
     private fun readProfiles(root: JsonElement): List<List<RadialEntry>> {
@@ -149,16 +145,15 @@ object RadialLayout {
             if (profileIndex !in PROFILE_NAMES.indices) return@forEachIndexed
             val slots = profiles.getValue(PROFILE_NAMES[profileIndex])
             entries.take(SLOT_COUNT).forEachIndexed { index, entry ->
-                if (entry != null) slots[index] = entry
+                slots[index] = entry
             }
         }
     }
 
     private fun backup(text: String?) {
         if (text == null) return
-        runCatching {
-            Files.writeString(backupFile.toPath(), text, StandardCharsets.UTF_8)
-            Hkim.logger.warn("Could not parse radial_menu.json, kept a copy as ${backupFile.name}")
+        if (FileIO.writeBytesAtomic(backupFile, text.toByteArray(StandardCharsets.UTF_8))) {
+            Hkim.logger.warn("Could not parse radial_menu.json, kept a copy as ${backupFile.fileName}")
         }
     }
 

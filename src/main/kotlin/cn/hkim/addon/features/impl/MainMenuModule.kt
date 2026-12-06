@@ -7,8 +7,7 @@ import cn.hkim.addon.config.settings.SelectorSetting
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
-import net.fabricmc.loader.api.FabricLoader
-import java.io.File
+import cn.hkim.addon.utils.PathUtils
 
 @ModuleInfo("main_menu", Category.MISC, true)
 object MainMenuModule : Module("Main Menu", "Custom main menu.") {
@@ -16,10 +15,9 @@ object MainMenuModule : Module("Main Menu", "Custom main menu.") {
     val switchInterval by NumberSetting("Switch Interval", "Background image switching interval.", 10f, 3f, 60f, 1f, "s").depends { backgroundMode == 0 }
 
     private val openBackgroundsFolder by ActionSetting("Open Backgrounds Folder", "Open the background images folder.") {
-        val bgDir = File(FabricLoader.getInstance().configDir.toFile(), "hkim/backgrounds")
-        if (!bgDir.exists()) bgDir.mkdirs()
+        val bgDir = PathUtils.subDir("backgrounds")
         try {
-            Runtime.getRuntime().exec(arrayOf("explorer.exe", bgDir.absolutePath))
+            Runtime.getRuntime().exec(arrayOf("explorer.exe", bgDir.toAbsolutePath().toString()))
         } catch (e: Exception) {
             Hkim.logger.error("Failed to open backgrounds folder: ${e.message}")
         }

@@ -1,20 +1,17 @@
 package cn.hkim.addon.utils.skyblock.farming
 
-import cn.hkim.addon.Hkim
+import cn.hkim.addon.utils.JsonIO
+import cn.hkim.addon.utils.PathUtils
 import cn.hkim.addon.utils.clean
 import cn.hkim.addon.utils.cleanString
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
-import java.io.File
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.Path
 
 data class Plot(val id: Int, val corner1: BlockPos, val corner2: BlockPos) {
     var itemStack: ItemStack = ItemStack.EMPTY
@@ -67,8 +64,7 @@ data class Plot(val id: Int, val corner1: BlockPos, val corner2: BlockPos) {
             map.toMap()
         }
 
-        private val dataFile = File(File(FabricLoader.getInstance().configDir.toFile(), "hkim/data"), "garden_plots.json")
-        private val gson = GsonBuilder().setPrettyPrinting().create()
+        private val dataFile: Path = PathUtils.file("garden_plots.json", "data")
         private val plotNameRegex = Regex("^Plot - (.+)$")
 
         val all: Collection<Plot> get() = plotsById.values
@@ -126,44 +122,34 @@ data class Plot(val id: Int, val corner1: BlockPos, val corner2: BlockPos) {
 
         @JvmStatic
         fun load() {
-            if (!dataFile.exists()) return
-            try {
-                val json = gson.fromJson(Files.readString(dataFile.toPath()), JsonArray::class.java) ?: return
-                for (i in 0 until json.size().coerceAtMost(25)) {
-                    val obj = json.get(i).asJsonObject
-                    val plot = byId(i) ?: continue
-                    plot.displayName = if (obj.has("name")) obj.get("name").asString.clean else i.toString()
-                    val itemIdStr = obj.get("item")?.asString
-                    if (itemIdStr != null && itemIdStr.contains(":")) {
-                        val parts = itemIdStr.split(":", limit = 2)
-                        val itemId = Identifier.fromNamespaceAndPath(parts[0], parts[1])
-                        BuiltInRegistries.ITEM.getOptional(itemId).ifPresent { item ->
-                            plot.itemStack = ItemStack(item)
-                        }
+            val json = JsonIO.readOrNull<JsonArray>(dataFile) ?: return
+            for (i in 0 until json.size().coerceAtMost(25)) {
+                val obj = json.get(i).asJsonObject
+                val plot = byId(i) ?: continue
+                plot.displayName = if (obj.has("name")) obj.get("name").asString.clean else i.toString()
+                val itemIdStr = obj.get("item")?.asString
+                if (itemIdStr != null && itemIdStr.contains(":")) {
+                    val parts = itemIdStr.split(":", limit = 2)
+                    val itemId = Identifier.fromNamespaceAndPath(parts[0], parts[1])
+                    BuiltInRegistries.ITEM.getOptional(itemId).ifPresent { item ->
+                        plot.itemStack = ItemStack(item)
                     }
                 }
-            } catch (e: Exception) {
-                Hkim.logger.warn("Failed to load garden plots data", e)
             }
         }
 
         private fun save() {
-            try {
-                dataFile.parentFile.mkdirs()
-                val root = JsonArray()
-                for (i in 0..24) {
-                    val plot = byId(i) ?: continue
-                    val obj = JsonObject()
-                    obj.addProperty("item", BuiltInRegistries.ITEM.getKey(plot.itemStack.item).toString())
-                    if (plot.displayName != i.toString()) {
-                        obj.addProperty("name", plot.displayName)
-                    }
-                    root.add(obj)
+            val root = JsonArray()
+            for (i in 0..24) {
+                val plot = byId(i) ?: continue
+                val obj = JsonObject()
+                obj.addProperty("item", BuiltInRegistries.ITEM.getKey(plot.itemStack.item).toString())
+                if (plot.displayName != i.toString()) {
+                    obj.addProperty("name", plot.displayName)
                 }
-                Files.writeString(dataFile.toPath(), gson.toJson(root), StandardCharsets.UTF_8)
-            } catch (e: Exception) {
-                Hkim.logger.warn("Failed to save garden plots data", e)
+                root.add(obj)
             }
+            JsonIO.write(dataFile, root)
         }
     }
 }
