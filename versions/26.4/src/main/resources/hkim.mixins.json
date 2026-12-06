@@ -51,6 +51,7 @@
     "RenderSystemMixin",
     "ScreenEffectRendererMixin",
     "ScreenMixin",
+    "SlotWidgetMixin",
     "TitleScreenMixin",
     "TooltipRenderUtilMixin",
     "WindowMixin",
