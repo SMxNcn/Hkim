@@ -8,6 +8,7 @@ import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.gen.Accessor;
 //? } else {
 /*import net.minecraft.client.gui.components.inventory.SlotWidget;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 *///? }
 
@@ -23,4 +24,10 @@ public interface AbstractContainerScreenAccessor {
     @Nullable
     SlotWidget getHoveredSlotWidget();
     *///? }
+
+    @Accessor("leftPos")
+    int getLeftPos();
+
+    @Accessor("topPos")
+    int getTopPos();
 }

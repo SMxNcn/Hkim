@@ -18,6 +18,7 @@ import cn.hkim.addon.utils.skyblock.DungeonUtils
 import cn.hkim.addon.utils.skyblock.FailSafeUtils
 import cn.hkim.addon.utils.skyblock.LocationUtils
 import cn.hkim.addon.utils.skyblock.farming.Plot
+import cn.hkim.addon.utils.skyblock.inventory.equipment.EquipmentCache
 import cn.hkim.addon.utils.skyblock.mining.MiningEventTracker
 import cn.hkim.addon.utils.skyblock.mining.MiningStatsTracker
 import cn.hkim.addon.utils.skyblock.mining.Pingless
@@ -54,7 +55,7 @@ object Hkim : ClientModInitializer {
 
         EventDispatcher.postEvents()
         RenderBatchManager.init()
-        EventDispatcher.registerListeners(ArmorDefence, CustomEventDispatcher, DungeonUtils, FailSafeUtils, MiningEventTracker, MiningStatsTracker, IrisCompatibility, LocationUtils, Pingless, ServerUtils, TickTasks)
+        EventDispatcher.registerListeners(ArmorDefence, CustomEventDispatcher, DungeonUtils, EquipmentCache, FailSafeUtils, MiningEventTracker, MiningStatsTracker, IrisCompatibility, LocationUtils, Pingless, ServerUtils, TickTasks)
         ModuleManager.initModules()
         ModuleConfig.loadConfig()
         Background.getDefaultBackground()

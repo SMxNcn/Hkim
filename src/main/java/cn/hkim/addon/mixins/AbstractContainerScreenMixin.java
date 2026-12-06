@@ -3,6 +3,7 @@ package cn.hkim.addon.mixins;
 import cn.hkim.addon.Hkim;
 import cn.hkim.addon.events.impl.GuiEvent;
 import cn.hkim.addon.features.impl.CleanView;
+import cn.hkim.addon.features.impl.EquipmentPanel;
 import cn.hkim.addon.features.impl.ItemFeatures;
 import cn.hkim.addon.features.impl.ProtectItem;
 import cn.hkim.addon.utils.HudUtils;
@@ -14,6 +15,7 @@ import cn.hkim.addon.utils.skyblock.inventory.ItemRarity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
@@ -74,6 +76,22 @@ public class AbstractContainerScreenMixin {
         GuiEvent.Draw event = new GuiEvent.Draw((Screen)(Object) this, graphics, mouseX, mouseY);
         Hkim.EVENT_BUS.post(event);
         if (event.isCancelled()) ci.cancel();
+    }
+    *///? }
+
+    //? if 26.3 {
+    @Inject(method = "extractContents", at = @At("HEAD"))
+    private void onExtractContentsEquipmentPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+        if ((Object) this instanceof InventoryScreen screen) {
+            EquipmentPanel.render(graphics, screen);
+        }
+    }
+    //? } else {
+    /*@Inject(method = "extractContents", at = @At("HEAD"))
+    private void onExtractContentsEquipmentPanel(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if ((Object) this instanceof InventoryScreen screen) {
+            EquipmentPanel.render(graphics, screen);
+        }
     }
     *///? }
 
