@@ -17,7 +17,6 @@ import cn.hkim.addon.utils.render.RenderBatchManager
 import cn.hkim.addon.utils.skyblock.DungeonUtils
 import cn.hkim.addon.utils.skyblock.FailSafeUtils
 import cn.hkim.addon.utils.skyblock.LocationUtils
-import cn.hkim.addon.utils.skyblock.farming.Plot
 import cn.hkim.addon.utils.skyblock.inventory.equipment.EquipmentCache
 import cn.hkim.addon.utils.skyblock.mining.MiningEventTracker
 import cn.hkim.addon.utils.skyblock.mining.MiningStatsTracker
@@ -59,7 +58,6 @@ object Hkim : ClientModInitializer {
         ModuleManager.initModules()
         ModuleConfig.loadConfig()
         Background.getDefaultBackground()
-        Plot.load()
         ProtectItem.loadUUID()
 
         runtime = BridgeLoader.load()

@@ -5,6 +5,7 @@ import cn.hkim.addon.events.impl.RenderEvent
 import cn.hkim.addon.events.impl.WorldEvent
 import cn.hkim.addon.features.ModuleManager.initOrbit
 import cn.hkim.addon.utils.render.RenderBatchManager
+import cn.hkim.addon.utils.skyblock.farming.Plot
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
@@ -18,6 +19,7 @@ class EventDispatcher {
         fun postEvents() {
             ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
                 Hkim.EVENT_BUS.post(WorldEvent.Load())
+                Plot.load()
             }
 
             ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->

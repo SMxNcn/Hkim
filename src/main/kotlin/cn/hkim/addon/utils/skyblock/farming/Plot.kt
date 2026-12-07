@@ -131,8 +131,9 @@ data class Plot(val id: Int, val corner1: BlockPos, val corner2: BlockPos) {
                 if (itemIdStr != null && itemIdStr.contains(":")) {
                     val parts = itemIdStr.split(":", limit = 2)
                     val itemId = Identifier.fromNamespaceAndPath(parts[0], parts[1])
-                    BuiltInRegistries.ITEM.getOptional(itemId).ifPresent { item ->
-                        plot.itemStack = ItemStack(item)
+                    BuiltInRegistries.ITEM.get(itemId).ifPresent { holder ->
+                        if (!holder.areComponentsBound()) return@ifPresent
+                        plot.itemStack = ItemStack(holder)
                     }
                 }
             }

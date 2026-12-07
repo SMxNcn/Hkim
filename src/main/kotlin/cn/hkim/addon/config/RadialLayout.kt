@@ -6,6 +6,7 @@ import cn.hkim.addon.utils.JsonIO
 import cn.hkim.addon.utils.PathUtils
 import com.google.gson.*
 import com.google.gson.reflect.TypeToken
+import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.Item
@@ -87,9 +88,9 @@ object RadialLayout {
         if (id.isEmpty()) return null
         iconCache[id]?.let { return it }
 
-        val item = item(id) ?: return null
-        if (!item.builtInRegistryHolder().areComponentsBound()) return null
-        return ItemStack(item).also { iconCache[id] = it }
+        val holder = holder(id) ?: return null
+        if (!holder.areComponentsBound()) return null
+        return ItemStack(holder).also { iconCache[id] = it }
     }
 
     fun isKnownItem(itemId: String): Boolean = item(itemId.trim()) != null
@@ -111,11 +112,13 @@ object RadialLayout {
         return itemIds().filter { it.startsWith(query) }
     }
 
-    private fun item(id: String): Item? {
+    private fun holder(id: String): Holder.Reference<Item>? {
         if (id.isEmpty()) return null
         val identifier = Identifier.tryParse(if (id.contains(':')) id else "minecraft:$id") ?: return null
-        return BuiltInRegistries.ITEM.getOptional(identifier).orElse(null)
+        return BuiltInRegistries.ITEM.get(identifier).orElse(null)
     }
+
+    private fun item(id: String): Item? = holder(id)?.value()
 
     fun load() {
         profiles.clear()
