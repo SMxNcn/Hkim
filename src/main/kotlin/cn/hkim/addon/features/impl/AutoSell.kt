@@ -78,10 +78,7 @@ object AutoSell : Module("Auto Sell", "Automatically sell items in trades or coo
     }
 
     private val defaultItems = arrayOf(
-        "enchanted ice", "rotten", "skeleton grunt", "cutlass",
-        "skeleton lord", "skeleton soldier", "zombie soldier", "zombie knight", "zombie commander", "zombie lord",
-        "skeletor", "super heavy", "heavy", "sniper helmet", "dreadlord", "earth shard", "zombie commander whip",
-        "machine gun", "sniper bow", "soulstealer bow", "silent death", "training weight",
+        "enchanted ice", "rotten", "training weight",
         "beating heart", "premium flesh", "mimic fragment", "enchanted rotten flesh", "sign",
         "enchanted bone", "defuse kit", "optical lens", "tripwire hook", "button", "carpet", "lever", "diamond atom",
         "healing viii splash potion", "healing 8 splash potion", "candycomb"
