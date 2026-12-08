@@ -81,7 +81,7 @@ object SlayerUtils {
         return when {
             zone.containsOneOf("Graveyard", "Crypts", ignoreCase = true) -> SlayerType.REVENANT
             zone.containsOneOf("Arachne's Burrow", "Arachne's Sanctuary", "Burning Desert", ignoreCase = true) -> SlayerType.TARANTULA
-            zone.containsOneOf("Ruins", "Howling Cave", "Soul Cave", "Spirit Cave", ignoreCase = true) -> SlayerType.SVEN
+            zone.containsOneOf("Ruins", "Howling Cave", "Soul Cave", "Spirit Cave", "Restless Cave", ignoreCase = true) -> SlayerType.SVEN
             zone.containsOneOf("Void Sepulture", "Zealot Bruiser Hideout", "Dragon's Nest", ignoreCase = true) -> SlayerType.VOID
             zone.containsOneOf("Stronghold", "Smoldering Tomb", ignoreCase = true) -> SlayerType.INFERNO
             zone.containsOneOf("Stillgore Château", "Oubliette", ignoreCase = true) -> SlayerType.VAMPIRE
