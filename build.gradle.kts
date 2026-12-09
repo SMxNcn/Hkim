@@ -137,7 +137,8 @@ loom {
             "-Dmixin.debug.export=true",
             "-Ddevauth.enabled=true",
             "-Ddevauth.account=main",
-            "-Dmeteordevelopment.orbit.lambdas=false"
+            "-Dmeteordevelopment.orbit.lambdas=false",
+            "-XX:+AllowEnhancedClassRedefinition"
         )
     }
 
