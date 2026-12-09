@@ -93,7 +93,7 @@ object Slayer : Module("Slayer", "Slayer features.") {
             WolfSlayer.boss
                 ?.takeIf { it.isAlive && player != null && it.distanceToSqr(player) <= 100.0 }
                 ?.let { boss ->
-                    val target = boss.position().add(0.0, boss.bbHeight / 2.0, 0.0)
+                    val target = boss.renderPos.add(0.0, boss.bbHeight / 2.0, 0.0)
                     event.drawTracer(target, Color(wolfTracerColor, true))
                 }
         }
