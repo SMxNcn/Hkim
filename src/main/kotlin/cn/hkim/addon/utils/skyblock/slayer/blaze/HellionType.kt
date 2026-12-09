@@ -1,4 +1,4 @@
-package cn.hkim.addon.utils.skyblock.slayer
+package cn.hkim.addon.utils.skyblock.slayer.blaze
 
 import cn.hkim.addon.utils.Colors
 import java.awt.Color

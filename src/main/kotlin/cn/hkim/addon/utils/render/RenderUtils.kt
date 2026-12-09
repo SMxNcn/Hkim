@@ -1,6 +1,7 @@
 package cn.hkim.addon.utils.render
 
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.LevelRenderContextCompat
 import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.events.impl.RenderEvent
 import cn.hkim.addon.utils.ColorUtils.aGL
@@ -11,9 +12,13 @@ import cn.hkim.addon.utils.ColorUtils.rGL
 import cn.hkim.addon.utils.render.RenderBatchManager.noFogBuffer
 import cn.hkim.addon.utils.render.RenderBatchManager.pipelineContexts
 import cn.hkim.addon.utils.render.RenderBatchManager.usedPipelines
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.ByteBufferBuilder
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.CommandEncoder
-import cn.hkim.addon.compat.LevelRenderContextCompat
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 //? if 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
@@ -21,13 +26,8 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline
 /*import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout
 *///? }
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTextureView
-import com.mojang.blaze3d.vertex.BufferBuilder
-import com.mojang.blaze3d.vertex.ByteBufferBuilder
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.font.TextRenderable
@@ -483,6 +483,13 @@ fun RenderEvent.Extract.drawFilledBox(aabb: AABB, color: Color, depth: Boolean =
 fun RenderEvent.Extract.drawLine(from: Vec3, to: Vec3, color: Color, thickness: Float = 2f, depth: Boolean = false) {
     val argb = (color.alpha shl 24) or (color.red shl 16) or (color.green shl 8) or color.blue
     consumer.lines.add(LineData(from, to, argb, argb, thickness, depth))
+}
+
+fun RenderEvent.Extract.drawTracer(target: Vec3, color: Color, thickness: Float = 2f, depth: Boolean = false) {
+    val camera = mc.gameRenderer.mainCamera()
+    val forward = camera.forwardVector()
+    val origin = camera.position().add(forward.x() * 0.5, forward.y() * 0.5, forward.z() * 0.5)
+    drawLine(origin, target, color, thickness, depth)
 }
 
 fun RenderEvent.Extract.drawStyledBox(aabb: AABB, color: Color, style: Int = 0, depth: Boolean = false) {

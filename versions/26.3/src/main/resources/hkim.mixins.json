@@ -62,6 +62,7 @@
     "accessors.KeyMappingAccessor",
     "accessors.MultiPlayerGameModeAccessor",
     "accessors.ScreenAccessor",
+    "accessors.WolfAccessor",
     "compat.SkyHanniTabListRendererMixin"
   ]
 }

@@ -94,5 +94,7 @@ enum class SlayerState {
     NOT_ACTIVE,
     SUMMONING,
     IN_COMBAT,
-    BOSS_SLAIN
+    BOSS_SLAIN;
+
+    val isActive: Boolean get() = this == SUMMONING || this == IN_COMBAT
 }
