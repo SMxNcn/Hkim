@@ -7,7 +7,7 @@ enum class Island(val displayName: String) {
     SpiderDen("Spider's Den"),
     CrimsonIsle("Crimson Isle"),
     TheEnd("The End"),
-    GoldMine("Gold Mine"),
+    Golemforge("Golemforge"),
     DeepCaverns("Deep Caverns"),
     DwarvenMines("Dwarven Mines"),
     CrystalHollows("Crystal Hollows"),
