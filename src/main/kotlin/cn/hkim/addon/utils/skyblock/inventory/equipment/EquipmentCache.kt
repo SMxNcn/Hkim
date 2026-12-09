@@ -2,19 +2,22 @@ package cn.hkim.addon.utils.skyblock.inventory.equipment
 
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.events.impl.GuiEvent
+import cn.hkim.addon.events.impl.PacketReceiveEvent
 import cn.hkim.addon.events.impl.WorldEvent
+import cn.hkim.addon.features.impl.SwapOptions
 import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.skyblock.Island
 import cn.hkim.addon.utils.skyblock.LocationUtils
 import com.mojang.serialization.DynamicOps
 import meteordevelopment.orbit.EventHandler
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtIo
 import net.minecraft.nbt.NbtOps
 import net.minecraft.nbt.Tag
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket
 import net.minecraft.resources.RegistryOps
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -55,38 +58,44 @@ object EquipmentCache {
         saveNow()
     }
 
+    private var openContainerId = -1
+    private var openContainerTitle = ""
+
     @EventHandler
-    private fun onGuiOpen(event: GuiEvent.Open) {
+    private fun onPacket(event: PacketReceiveEvent) {
         if (!LocationUtils.inSkyBlock) return
-        val screen = event.screen as? AbstractContainerScreen<*> ?: return
-        ensureLoaded()
-        if (!isEquipmentScreen(screen)) return
-        capture(screen)
-        schedule(2) {
-            if (mc.gui.screen() === screen) capture(screen)
+        when (val packet = event.packet) {
+            is ClientboundOpenScreenPacket -> {
+                openContainerId = packet.containerId
+                openContainerTitle = packet.title.cleanString
+            }
+
+            is ClientboundContainerSetContentPacket -> {
+                if (packet.containerId() != openContainerId || !isCaptureTitle(openContainerTitle)) return
+                val items = packet.items()
+                mc.execute {
+                    ensureLoaded()
+                    for (i in SLOT_IDS.indices) {
+                        updateSlot(i, items.getOrNull(SLOT_IDS[i]) ?: continue)
+                    }
+                }
+            }
+
+            is ClientboundContainerSetSlotPacket -> {
+                if (packet.containerId != openContainerId || !isCaptureTitle(openContainerTitle)) return
+                val index = SLOT_IDS.indexOf(packet.slot)
+                if (index < 0) return
+                val stack = packet.item
+                mc.execute {
+                    ensureLoaded()
+                    updateSlot(index, stack)
+                }
+            }
         }
     }
 
-    @EventHandler
-    private fun onSlotUpdate(event: GuiEvent.SlotUpdate) {
-        if (!LocationUtils.inSkyBlock) return
-        if (event.packet.containerId != event.menu.containerId) return
-        val screen = event.screen as? AbstractContainerScreen<*> ?: return
-        if (!isEquipmentScreen(screen)) return
-        val index = SLOT_IDS.indexOf(event.packet.slot)
-        if (index < 0) return
-        updateSlot(index, event.packet.item)
-    }
-
-    private fun isEquipmentScreen(screen: AbstractContainerScreen<*>): Boolean = screen.title.cleanString.contains("Stats & Equipment")
-
-    private fun capture(screen: AbstractContainerScreen<*>) {
-        val menuSlots = screen.menu.slots
-        for (i in SLOT_IDS.indices) {
-            val slot = menuSlots.getOrNull(SLOT_IDS[i]) ?: continue
-            updateSlot(i, slot.item)
-        }
-    }
+    private fun isCaptureTitle(title: String): Boolean =
+        title.contains("Stats & Equipment") || SwapOptions.ldTitleRegex.containsMatchIn(title)
 
     private fun updateSlot(index: Int, stack: ItemStack) {
         val target = slots
