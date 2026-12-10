@@ -28,13 +28,13 @@ val mc = when (mcVersion) {
         minecraftRange = "~26.3",
     )
     "26.4" -> McVersion(
-        minecraft = "26.4-rc-1",
+        minecraft = "26.4",
         loader = "0.20.1",
-        fabricApi = "0.169.0+26.4",
-        modmenu = "22.0.0-alpha.8",
-        iris = "",
+        fabricApi = "0.169.3+26.4",
+        modmenu = "22.0.0-rc.1",
+        iris = "1.12.4+26.4-fabric",
         placeholderApi = "3.3.0+26.4",
-        minecraftRange = ">=26.4-rc.1",
+        minecraftRange = "~26.4",
     )
     else -> error("Unsupported Minecraft version: $mcVersion")
 }

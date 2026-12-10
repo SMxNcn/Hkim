@@ -48,6 +48,7 @@
     "OptionsMixin",
     "ParticleEngineMixin",
     "PauseScreenMixin",
+    "PlayerTabOverlayMixin",
     "RenderSystemMixin",
     "ScreenEffectRendererMixin",
     "ScreenMixin",

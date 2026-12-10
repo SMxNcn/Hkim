@@ -30,11 +30,20 @@ class EventDispatcher {
                 Hkim.EVENT_BUS.post(RenderEvent.Extract(handler, RenderBatchManager.renderConsumer))
             }
 
+            //? if 26.3 {
             LevelRenderEvents.END_MAIN.register { handler ->
                 Hkim.EVENT_BUS.post(RenderEvent.Last(handler))
             }
 
-            LevelRenderEvents.END_MAIN.register(RenderBatchManager::renderBatch)
+            LevelRenderEvents.END_MAIN.register { handler -> RenderBatchManager.renderBatch(handler) }
+            //? } else {
+            
+            /*LevelRenderEvents.AFTER_RENDER_PASS.register { handler ->
+                Hkim.EVENT_BUS.post(RenderEvent.Last(handler))
+            }
+
+            LevelRenderEvents.AFTER_RENDER_PASS.register { handler -> RenderBatchManager.renderBatch(handler) }
+            *///? }
 
             Registry.register(BuiltInRegistries.SOUND_EVENT, Identifier.fromNamespaceAndPath("hkim", "enable"),
                 SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("hkim", "enable")))

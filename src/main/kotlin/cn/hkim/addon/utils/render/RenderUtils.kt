@@ -4,6 +4,9 @@ import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.LevelRenderContextCompat
 import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.events.impl.RenderEvent
+//? if 26.3 {
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
+//? }
 import cn.hkim.addon.utils.ColorUtils.aGL
 import cn.hkim.addon.utils.ColorUtils.bGL
 import cn.hkim.addon.utils.ColorUtils.gGL
@@ -104,9 +107,9 @@ object RenderBatchManager {
         ) return
 
         //? if 26.3 {
-        val matrix = context.poseStack()
+        val matrix = (context as LevelRenderContext).poseStack()
         //? } else {
-        /*// The 26.4 END_MAIN context no longer exposes the world PoseStack. It is only used
+        /*// The 26.4 level render context no longer exposes the world PoseStack. It is only used
         // for normal transforms on unlit ESP geometry, so an identity stack is sufficient.
         val matrix = PoseStack()
         *///? }
