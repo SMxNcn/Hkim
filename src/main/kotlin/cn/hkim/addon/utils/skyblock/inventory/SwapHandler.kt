@@ -11,6 +11,8 @@ import cn.hkim.addon.utils.render.island.IslandQueue
 import cn.hkim.addon.utils.render.island.IslandRenderer
 import cn.hkim.addon.utils.schedule
 import meteordevelopment.orbit.EventHandler
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.player.ClientInput
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket
@@ -35,6 +37,17 @@ abstract class SwapHandler {
 
         fun startSwap(info: SwapInfo? = null) {
             swapInfo = info
+        }
+
+        @JvmStatic
+        fun consumeScreen(screen: Screen): Boolean {
+            if (!SwapOptions.noGui) return false
+            val containerScreen = screen as? AbstractContainerScreen<*> ?: return false
+            val title = containerScreen.title
+            val handler = handlers.firstOrNull { it.isActive && it.matchesTitle(title.cleanString) } ?: return false
+            activateSwap()
+            handler.consumeGuiOpen(title)
+            return true
         }
 
         private fun activateSwap() {
@@ -69,11 +82,11 @@ abstract class SwapHandler {
         }
     }
 
-    var isActive = false
+    @Volatile var isActive = false
         protected set
-    var isProcessing = false
+    @Volatile var isProcessing = false
         protected set
-    var containerId = -1
+    @Volatile var containerId = -1
         protected set
     protected var callback: ((Boolean) -> Unit)? = null
 
@@ -101,17 +114,8 @@ abstract class SwapHandler {
         if (!isActive) return
         val packet = event.packet as? ClientboundOpenScreenPacket ?: return
         if (!matchesTitle(packet.title.cleanString)) return
-        val player = mc.player ?: return
         containerId = packet.containerId
-        if (SwapOptions.noGui) {
-            mc.execute {
-                if (!isActive) return@execute
-                activateSwap()
-                player.containerMenu = packet.type.create(packet.containerId, player.inventory)
-                consumeGuiOpen(packet.title)
-            }
-            event.cancel()
-        } else {
+        if (!SwapOptions.noGui) {
             schedule(1) {
                 if (!isActive) return@schedule
                 activateSwap()

@@ -18,6 +18,8 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import org.lwjgl.BufferUtils
+import org.lwjgl.sdl.SDLMouse
 import kotlin.math.PI
 
 fun String.containsOneOf(vararg options: String, ignoreCase: Boolean = false): Boolean =
@@ -121,17 +123,13 @@ fun Player.clickPlayerInventorySlot(slot: Int, containerId: Int) {
 fun rightClick() {
     val key = mc.options.keyUse
     val actualKey = key.boundKey
-    KeyMapping.set(actualKey, true)
     KeyMapping.click(actualKey)
-    KeyMapping.set(actualKey, false)
 }
 
 fun leftClick() {
     val key = mc.options.keyAttack
     val actualKey = key.boundKey
-    KeyMapping.set(actualKey, true)
     KeyMapping.click(actualKey)
-    KeyMapping.set(actualKey, false)
 }
 
 fun playSoundAtPlayer(event: SoundEvent, volume: Float = 1f, pitch: Float = 1f) = mc.execute {
@@ -152,8 +150,17 @@ fun clickKey(key: KeyMapping) {
     KeyMapping.click(actualKey)
 }
 
+private val mouseStateX = BufferUtils.createFloatBuffer(1)
+private val mouseStateY = BufferUtils.createFloatBuffer(1)
+
+private fun InputConstants.Key.isPhysicallyDown(): Boolean = when (type) {
+    InputConstants.Type.KEYBOARD -> InputConstants.isKeyDown(value)
+    InputConstants.Type.MOUSE -> value in 1..32 && (SDLMouse.SDL_GetMouseState(mouseStateX, mouseStateY) and (1 shl (value - 1))) != 0
+}
+
 fun holdKey(key: KeyMapping, holding: Boolean) {
     val actualKey = key.boundKey
+    if (!holding && actualKey.isPhysicallyDown()) return
     KeyMapping.set(actualKey, holding)
 }
 

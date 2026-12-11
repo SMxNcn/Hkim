@@ -21,6 +21,7 @@ import cn.hkim.addon.utils.skyblock.inventory.equipment.EquipmentCache
 import cn.hkim.addon.utils.skyblock.mining.MiningEventTracker
 import cn.hkim.addon.utils.skyblock.mining.MiningStatsTracker
 import cn.hkim.addon.utils.skyblock.mining.Pingless
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import meteordevelopment.orbit.EventBus
@@ -31,11 +32,18 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
-import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.CoroutineContext
 
 object Hkim : ClientModInitializer {
     val logger: Logger = LogManager.getLogger(Hkim.javaClass)
-    val scope = CoroutineScope(SupervisorJob() + EmptyCoroutineContext)
+
+    private val clientDispatcher = object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            mc.execute(block)
+        }
+    }
+
+    val scope = CoroutineScope(SupervisorJob() + clientDispatcher)
     
     @JvmField
     val mc: Minecraft = Minecraft.getInstance()
