@@ -9,6 +9,7 @@ import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.mixins.accessors.MultiPlayerGameModeAccessor
 import cn.hkim.addon.utils.*
+import cn.hkim.addon.utils.rotation.RotationUtils
 import cn.hkim.addon.utils.notification.NotificationManager
 import cn.hkim.addon.utils.render.drawWireFrameBox
 import cn.hkim.addon.utils.skyblock.mining.*

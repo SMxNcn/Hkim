@@ -12,7 +12,7 @@ import cn.hkim.addon.events.impl.TickEvent
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
-import cn.hkim.addon.utils.RotationUtils
+import cn.hkim.addon.utils.rotation.RotationUtils
 import cn.hkim.addon.utils.leftClick
 import meteordevelopment.orbit.EventHandler
 import net.minecraft.world.entity.EntitySelector

@@ -6,7 +6,7 @@ import cn.hkim.addon.events.impl.MouseButtonEvent;
 import cn.hkim.addon.features.impl.FreeCam;
 import cn.hkim.addon.features.impl.RadialMenu;
 import cn.hkim.addon.utils.KeyAction;
-import cn.hkim.addon.utils.RotationUtils;
+import cn.hkim.addon.utils.rotation.RotationUtils;
 import cn.hkim.addon.utils.ViewLock;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;

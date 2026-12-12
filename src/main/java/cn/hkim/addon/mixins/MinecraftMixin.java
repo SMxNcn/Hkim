@@ -6,7 +6,7 @@ import cn.hkim.addon.events.impl.TickEvent;
 import cn.hkim.addon.features.impl.FreeCam;
 import cn.hkim.addon.features.impl.TitleManager;
 import cn.hkim.addon.gui.Background;
-import cn.hkim.addon.utils.RotationUtils;
+import cn.hkim.addon.utils.rotation.RotationUtils;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;

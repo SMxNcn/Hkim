@@ -4,7 +4,7 @@ import cn.hkim.addon.Hkim;
 import cn.hkim.addon.features.impl.EntityModel;
 import cn.hkim.addon.features.impl.FreeCam;
 import cn.hkim.addon.features.impl.Nametags;
-import cn.hkim.addon.utils.RotationUtils;
+import cn.hkim.addon.utils.rotation.RotationUtils;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
