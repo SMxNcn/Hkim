@@ -1,10 +1,10 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.compat.tab.TabAnimation;
-import cn.hkim.addon.features.impl.CleanView;
-import cn.hkim.addon.features.impl.CustomScoreboard;
-import cn.hkim.addon.features.impl.ItemFeatures;
-import cn.hkim.addon.features.impl.ModuleList;
+import cn.hkim.addon.features.impl.render.CleanView;
+import cn.hkim.addon.features.impl.misc.CustomScoreboard;
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
+import cn.hkim.addon.features.impl.misc.ModuleList;
 import cn.hkim.addon.hud.HudBlurBackground;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

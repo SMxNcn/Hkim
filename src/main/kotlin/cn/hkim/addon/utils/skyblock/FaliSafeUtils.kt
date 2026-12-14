@@ -6,9 +6,9 @@ import cn.hkim.addon.events.impl.PacketReceiveEvent
 import cn.hkim.addon.events.impl.TickEvent
 import cn.hkim.addon.events.impl.WorldEvent
 import cn.hkim.addon.features.Module
-import cn.hkim.addon.features.impl.AutoFish
-import cn.hkim.addon.features.impl.CropNuker
-import cn.hkim.addon.features.impl.Nuker
+import cn.hkim.addon.features.impl.skyblock.AutoFish
+import cn.hkim.addon.features.impl.skyblock.CropNuker
+import cn.hkim.addon.features.impl.skyblock.Nuker
 import cn.hkim.addon.utils.modMessage
 import cn.hkim.addon.utils.notification.NotificationManager
 import cn.hkim.addon.utils.notification.NotificationType

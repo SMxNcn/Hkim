@@ -1,6 +1,6 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CleanView;
+import cn.hkim.addon.features.impl.render.CleanView;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;

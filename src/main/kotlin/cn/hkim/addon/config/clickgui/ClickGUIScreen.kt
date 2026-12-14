@@ -12,8 +12,8 @@ import cn.hkim.addon.config.settings.TextSetting
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleManager
-import cn.hkim.addon.features.impl.ClickGUI
-import cn.hkim.addon.features.impl.DynamicIsland
+import cn.hkim.addon.features.impl.misc.ClickGUI
+import cn.hkim.addon.features.impl.misc.DynamicIsland
 import cn.hkim.addon.gui.SkikoEditBox
 import cn.hkim.addon.gui.SkikoTooltip.drawTooltip
 import cn.hkim.addon.gui.screen.HudEditScreen

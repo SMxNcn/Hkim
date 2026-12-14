@@ -1,7 +1,7 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.compat.RenderCompat;
-import cn.hkim.addon.features.impl.ItemFeatures;
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
 import cn.hkim.addon.utils.skyblock.LocationUtils;
 import cn.hkim.addon.utils.skyblock.inventory.ItemRarity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

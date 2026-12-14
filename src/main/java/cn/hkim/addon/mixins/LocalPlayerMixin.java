@@ -1,9 +1,9 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.AutoSprint;
+import cn.hkim.addon.features.impl.misc.AutoSprint;
 import cn.hkim.addon.utils.rotation.RotationUtils;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import cn.hkim.addon.features.impl.CleanView;
+import cn.hkim.addon.features.impl.render.CleanView;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;

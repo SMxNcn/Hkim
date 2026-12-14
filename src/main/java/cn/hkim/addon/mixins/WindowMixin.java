@@ -1,7 +1,7 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.Hkim;
-import cn.hkim.addon.features.impl.TitleManager;
+import cn.hkim.addon.features.impl.misc.TitleManager;
 import com.mojang.blaze3d.platform.IconSet;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.server.packs.PackMetadataResources;
@@ -18,7 +18,7 @@ import java.util.Objects;
 @Mixin(Window.class)
 public class WindowMixin {
 
-    @Redirect(method = "setIcon", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/IconSet;getStandardIcons(Lnet/minecraft/server/packs/PackMetadataResources;)Ljava/util/List;"))
+    @Redirect(method = "setIcon*", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/IconSet;getStandardIcons(Lnet/minecraft/server/packs/PackMetadataResources;)Ljava/util/List;"))
     public List<IoSupplier<InputStream>> setCustomIcon(IconSet instance, PackMetadataResources resources) throws IOException {
         if (!TitleManager.INSTANCE.getEnabled() || !TitleManager.getCustomIcon()) return instance.getStandardIcons(resources);
         InputStream icon16x = Hkim.class.getResourceAsStream("/assets/hkim/textures/icon16x.png");

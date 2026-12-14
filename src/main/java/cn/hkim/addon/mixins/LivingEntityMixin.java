@@ -1,6 +1,6 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.Animations;
+import cn.hkim.addon.features.impl.render.Animations;
 import cn.hkim.addon.utils.rotation.RotationUtils;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;

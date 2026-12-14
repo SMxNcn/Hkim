@@ -1,6 +1,6 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CleanView;
+import cn.hkim.addon.features.impl.render.CleanView;
 import net.minecraft.client.renderer.fog.environment.MobEffectFogEnvironment;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;

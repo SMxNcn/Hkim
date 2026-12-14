@@ -4,7 +4,7 @@ import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.RenderCompat
 import cn.hkim.addon.config.ModuleConfig
-import cn.hkim.addon.features.impl.MainMenuModule
+import cn.hkim.addon.features.impl.misc.MainMenuModule
 import cn.hkim.addon.gui.Background
 import cn.hkim.addon.gui.ClientButton
 //? if 26.4 {

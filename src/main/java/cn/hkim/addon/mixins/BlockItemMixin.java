@@ -1,6 +1,6 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.AntiPlace;
+import cn.hkim.addon.features.impl.misc.AntiPlace;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;

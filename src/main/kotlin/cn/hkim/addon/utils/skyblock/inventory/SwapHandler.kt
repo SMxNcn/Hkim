@@ -4,7 +4,7 @@ import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.events.impl.PacketReceiveEvent
 import cn.hkim.addon.events.impl.TickEvent
-import cn.hkim.addon.features.impl.SwapOptions
+import cn.hkim.addon.features.impl.misc.SwapOptions
 import cn.hkim.addon.utils.ViewLock
 import cn.hkim.addon.utils.cleanString
 import cn.hkim.addon.utils.render.island.IslandQueue

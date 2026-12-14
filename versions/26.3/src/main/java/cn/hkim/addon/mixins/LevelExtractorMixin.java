@@ -1,6 +1,6 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CleanView;
+import cn.hkim.addon.features.impl.render.CleanView;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.core.Holder;

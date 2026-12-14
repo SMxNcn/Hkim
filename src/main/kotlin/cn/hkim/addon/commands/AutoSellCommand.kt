@@ -1,8 +1,8 @@
 package cn.hkim.addon.commands
 
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.AutoSell
-import cn.hkim.addon.features.impl.AutoSell.sellList
+import cn.hkim.addon.features.impl.skyblock.AutoSell
+import cn.hkim.addon.features.impl.skyblock.AutoSell.sellList
 import cn.hkim.addon.utils.clean
 import cn.hkim.addon.utils.modMessage
 import com.github.stivais.commodore.Commodore

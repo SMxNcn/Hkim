@@ -1,7 +1,7 @@
 package cn.hkim.addon.compat.tab
 
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.DynamicIsland
+import cn.hkim.addon.features.impl.misc.DynamicIsland
 import cn.hkim.addon.hud.Bounds
 import cn.hkim.addon.runtime.BackdropBlur
 import cn.hkim.addon.utils.render.Easing

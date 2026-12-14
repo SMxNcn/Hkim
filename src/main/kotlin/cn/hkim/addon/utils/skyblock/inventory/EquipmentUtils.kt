@@ -1,7 +1,7 @@
 package cn.hkim.addon.utils.skyblock.inventory
 
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.SwapOptions
+import cn.hkim.addon.features.impl.misc.SwapOptions
 import cn.hkim.addon.utils.*
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine

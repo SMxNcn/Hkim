@@ -1,7 +1,7 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CleanView;
-import cn.hkim.addon.features.impl.Nametags;
+import cn.hkim.addon.features.impl.render.CleanView;
+import cn.hkim.addon.features.impl.render.Nametags;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;

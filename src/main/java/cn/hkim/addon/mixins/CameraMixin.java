@@ -1,8 +1,8 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CameraHelper;
-import cn.hkim.addon.features.impl.CleanView;
-import cn.hkim.addon.features.impl.FreeCam;
+import cn.hkim.addon.features.impl.render.CameraHelper;
+import cn.hkim.addon.features.impl.render.CleanView;
+import cn.hkim.addon.features.impl.misc.FreeCam;
 import cn.hkim.addon.mixins.accessors.CameraAccessor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Camera;

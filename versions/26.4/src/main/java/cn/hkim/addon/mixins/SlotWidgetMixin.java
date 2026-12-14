@@ -1,7 +1,7 @@
 package cn.hkim.addon.mixins;
 
-import cn.hkim.addon.features.impl.CleanView;
-import cn.hkim.addon.features.impl.ItemFeatures;
+import cn.hkim.addon.features.impl.render.CleanView;
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.world.inventory.Slot;

@@ -1,7 +1,7 @@
 package cn.hkim.addon.commands
 
 import cn.hkim.addon.Hkim
-import cn.hkim.addon.features.impl.CustomHighlight
+import cn.hkim.addon.features.impl.render.CustomHighlight
 import cn.hkim.addon.utils.modMessage
 import cn.hkim.addon.utils.skyblock.Island
 import com.github.stivais.commodore.Commodore

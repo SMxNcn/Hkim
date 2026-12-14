@@ -3,7 +3,7 @@ package cn.hkim.addon.gui
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.RenderCompat
-import cn.hkim.addon.features.impl.MainMenuModule
+import cn.hkim.addon.features.impl.misc.MainMenuModule
 import cn.hkim.addon.utils.PathUtils
 import cn.hkim.addon.utils.render.CustomRenderPipelines
 import com.mojang.blaze3d.platform.NativeImage

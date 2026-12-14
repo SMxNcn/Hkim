@@ -1,7 +1,7 @@
 package cn.hkim.addon.gui.screen
 
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.FarmingHelper
+import cn.hkim.addon.features.impl.skyblock.FarmingHelper
 //? if 26.4 {
 /*import cn.hkim.addon.utils.mcGuiMouseX
 import cn.hkim.addon.utils.mcGuiMouseY

@@ -3,7 +3,7 @@ package cn.hkim.addon.gui.screen
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.config.RadialLayout
 import cn.hkim.addon.config.clickgui.Theme
-import cn.hkim.addon.features.impl.RadialMenu
+import cn.hkim.addon.features.impl.misc.RadialMenu
 import cn.hkim.addon.gui.SkikoEditBox
 import cn.hkim.addon.gui.SkikoSuggestionList
 import cn.hkim.addon.utils.HudUtils.isPointInRect

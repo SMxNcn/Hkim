@@ -6,43 +6,45 @@ import java.net.JarURLConnection
 import java.net.URL
 
 object ModuleScanner {
-    private const val TARGET_PACKAGE = "cn.hkim.addon.features.impl"
-    private val targetPath = TARGET_PACKAGE.replace('.', '/')
+    private const val BASE_PACKAGE = "cn.hkim.addon.features.impl"
+    private val targetPackages = Category.entries.map { "$BASE_PACKAGE.${it.name.lowercase()}" }
 
     fun discoverModules(): List<Module> {
         val classLoader = ModuleScanner::class.java.classLoader
-        val resources = classLoader.getResources(targetPath)
         val modules = mutableListOf<Module>()
 
-        while (resources.hasMoreElements()) {
-            val resource = resources.nextElement()
-            when (resource.protocol) {
-                "file" -> scanDirectory(File(resource.toURI()), modules, classLoader)
-                "jar" -> scanJar(resource, modules, classLoader)
+        for (packageName in targetPackages) {
+            val resources = classLoader.getResources(packageName.replace('.', '/'))
+            while (resources.hasMoreElements()) {
+                val resource = resources.nextElement()
+                when (resource.protocol) {
+                    "file" -> scanDirectory(File(resource.toURI()), packageName, modules, classLoader)
+                    "jar" -> scanJar(resource, packageName, modules, classLoader)
+                }
             }
         }
         return modules
     }
 
-    private fun scanDirectory(dir: File, modules: MutableList<Module>, classLoader: ClassLoader) {
+    private fun scanDirectory(dir: File, packageName: String, modules: MutableList<Module>, classLoader: ClassLoader) {
         if (!dir.exists() || !dir.isDirectory) return
 
         dir.listFiles()
-            ?.filter { it.isFile && it.name.endsWith(".class") }
+            ?.filter { it.isFile && it.name.endsWith(".class") && '$' !in it.name }
             ?.forEach { file ->
-                val className = "$TARGET_PACKAGE.${file.name.removeSuffix(".class")}"
+                val className = "$packageName.${file.name.removeSuffix(".class")}"
                 loadAndCheckModule(className, modules, classLoader)
             }
     }
 
-    private fun scanJar(resource: URL, modules: MutableList<Module>, classLoader: ClassLoader) {
+    private fun scanJar(resource: URL, packageName: String, modules: MutableList<Module>, classLoader: ClassLoader) {
         val connection = resource.openConnection() as? JarURLConnection ?: return
-        val prefix = "$targetPath/"
+        val prefix = "${packageName.replace('.', '/')}/"
 
         connection.jarFile.use { jar ->
             jar.entries().asSequence()
                 .filter { it.name.startsWith(prefix) && it.name.endsWith(".class") }
-                .filter { it.name.substring(prefix.length).indexOf('/') == -1 }
+                .filter { it.name.substring(prefix.length).let { name -> '/' !in name && '$' !in name } }
                 .forEach { entry ->
                     val className = entry.name.replace('/', '.').removeSuffix(".class")
                     loadAndCheckModule(className, modules, classLoader)

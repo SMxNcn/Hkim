@@ -2,7 +2,7 @@ package cn.hkim.addon.utils.skyblock.inventory.equipment
 
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.RenderCompat
-import cn.hkim.addon.features.impl.ItemFeatures
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures
 import cn.hkim.addon.mixins.accessors.AbstractContainerScreenAccessor
 import cn.hkim.addon.utils.getItemRarity
 import cn.hkim.addon.utils.isSkyBlockItem

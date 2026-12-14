@@ -2,7 +2,10 @@ package cn.hkim.addon.features
 
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.*
+import cn.hkim.addon.features.impl.misc.*
+import cn.hkim.addon.features.impl.skyblock.ProtectItem
+import cn.hkim.addon.features.impl.skyblock.RngMeter
+import cn.hkim.addon.features.impl.skyblock.Slayer
 import cn.hkim.addon.gui.screen.HudEditScreen
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements

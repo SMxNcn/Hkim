@@ -1,7 +1,7 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.compat.tab.TabAnimation;
-import cn.hkim.addon.features.impl.ItemFeatures;
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
 import cn.hkim.addon.utils.ItemUtilsKt;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

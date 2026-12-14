@@ -1,6 +1,6 @@
 package cn.hkim.addon.utils.notification
 
-import cn.hkim.addon.features.impl.DynamicIsland
+import cn.hkim.addon.features.impl.misc.DynamicIsland
 import cn.hkim.addon.utils.modMessage
 import cn.hkim.addon.utils.render.island.IslandContent
 import cn.hkim.addon.utils.render.island.IslandQueue

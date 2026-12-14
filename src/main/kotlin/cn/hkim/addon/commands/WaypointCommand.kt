@@ -1,7 +1,7 @@
 package cn.hkim.addon.commands
 
 import cn.hkim.addon.Hkim.mc
-import cn.hkim.addon.features.impl.CropNuker
+import cn.hkim.addon.features.impl.skyblock.CropNuker
 import cn.hkim.addon.utils.modMessage
 import cn.hkim.addon.utils.waypoints.FarmingWaypoints
 import com.github.stivais.commodore.Commodore

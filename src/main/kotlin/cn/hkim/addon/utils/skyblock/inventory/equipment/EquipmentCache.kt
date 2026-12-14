@@ -4,7 +4,7 @@ import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.events.impl.PacketReceiveEvent
 import cn.hkim.addon.events.impl.WorldEvent
-import cn.hkim.addon.features.impl.SwapOptions
+import cn.hkim.addon.features.impl.misc.SwapOptions
 import cn.hkim.addon.utils.*
 import cn.hkim.addon.utils.skyblock.Island
 import cn.hkim.addon.utils.skyblock.LocationUtils
@@ -136,7 +136,7 @@ object EquipmentCache {
 
         val bytes = FileIO.readBytes(PathUtils.file(equipmentDir, uuid, "nbt")) ?: return
         try {
-            val root = DataInputStream(ByteArrayInputStream(bytes)).use { NbtIo.read(it) } ?: return
+            val root = DataInputStream(ByteArrayInputStream(bytes)).use { NbtIo.read(it) }
             val tag = root.get("items") ?: return
             val items = codec.parse(createOps(), tag).getOrThrow()
             for (i in 0 until SLOT_COUNT) {

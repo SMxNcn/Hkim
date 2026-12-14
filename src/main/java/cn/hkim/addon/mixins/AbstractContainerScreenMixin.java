@@ -2,10 +2,10 @@ package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.Hkim;
 import cn.hkim.addon.events.impl.GuiEvent;
-import cn.hkim.addon.features.impl.CleanView;
-import cn.hkim.addon.features.impl.EquipmentPanel;
-import cn.hkim.addon.features.impl.ItemFeatures;
-import cn.hkim.addon.features.impl.ProtectItem;
+import cn.hkim.addon.features.impl.render.CleanView;
+import cn.hkim.addon.features.impl.skyblock.EquipmentPanel;
+import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
+import cn.hkim.addon.features.impl.skyblock.ProtectItem;
 import cn.hkim.addon.utils.HudUtils;
 //? if 26.4 {
 //import cn.hkim.addon.utils.HudUtilsKt;
