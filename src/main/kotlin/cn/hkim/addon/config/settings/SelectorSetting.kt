@@ -18,10 +18,14 @@ class SelectorSetting(name: String, desc: String, val options: List<String>, def
         @JvmStatic var scrollFocused: SelectorSetting? = null
     }
 
-    private var _selected: String = options.firstOrNull() ?: ""
+    private var _selected: String = options.getOrNull(this.default) ?: options.firstOrNull() ?: ""
 
     var onSelect: ((String) -> Unit)? = null
     init { value = this.default }
+    override fun reset() {
+        super.reset()
+        options.getOrNull(this.default)?.let { select(it) }
+    }
     fun select(option: String) {
         if (option in options) {
             _selected = option
