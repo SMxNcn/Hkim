@@ -6,9 +6,12 @@ data class InstanceState(
     val elapsedSeconds: Int? = null,
     val kills: Int = 0,
     val alivePlayers: Int = 0,
-    val teamSize: Int = 0,
+    val remainingTeams: Int = 0,
     val portals: Int = 0,
-    val isValid: Boolean = false
+    val isValid: Boolean = false,
+    val location: String? = null,
+    val crowns: Int = 0,
+    val cursedFragments: Int = 0
 ) {
     companion object {
         val EMPTY = InstanceState(isValid = false)

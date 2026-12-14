@@ -10,10 +10,11 @@ import cn.hkim.addon.hud.HudAlignment
 import cn.hkim.addon.hud.HudBlurBackground
 import cn.hkim.addon.hud.HudElement
 import cn.hkim.addon.runtime.BackdropBlur
-import cn.hkim.addon.utils.HudUtils
 import cn.hkim.addon.utils.ColorUtils.gradientText
+import cn.hkim.addon.utils.HudUtils
 import cn.hkim.addon.utils.ParsedColoredText
 import cn.hkim.addon.utils.parseColoredText
+import cn.hkim.addon.utils.ravengard.inRavengard
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawBackdropBlur
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRect
 import cn.hkim.addon.utils.toLegacyOrComponent
@@ -86,7 +87,7 @@ object CustomScoreboard : Module("Custom Scoreboard", "Scoreboard features.") {
     private val hud by HudElement("Scoreboard", "Replaces the vanilla scoreboard.",
         alignment = HudAlignment.TOP_LEFT
     ) { graphics ->
-        if (!this@CustomScoreboard.enabled) return@HudElement Pair(0f, 0f)
+        if (!this@CustomScoreboard.enabled || inRavengard) return@HudElement Pair(0f, 0f)
         val size = renderScoreboard(graphics)
         afterRender(size)
         size
@@ -100,7 +101,7 @@ object CustomScoreboard : Module("Custom Scoreboard", "Scoreboard features.") {
 
     init {
         HudBlurBackground.register("hkim:custom_scoreboard") { graphics ->
-            if (!this@CustomScoreboard.enabled || !showBackground) return@register
+            if (!this@CustomScoreboard.enabled || !showBackground || inRavengard) return@register
             if (!hud.isVisible()) return@register
             val bounds = hud.getScreenBounds()
             if (bounds.w <= 0f || bounds.h <= 0f) return@register

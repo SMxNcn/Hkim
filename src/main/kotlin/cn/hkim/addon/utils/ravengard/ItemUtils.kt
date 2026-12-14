@@ -4,79 +4,109 @@ import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.events.impl.TickEvent
 import cn.hkim.addon.utils.loreString
 import meteordevelopment.orbit.EventHandler
+import net.minecraft.core.component.DataComponents
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 
-val valueRegex = Regex("""([\d.,]+) Crown""")
-val defRegex = Regex("""([\d.,]+) Defense""")
-val damageRegex = Regex("""([\d.,]+) ?(?:Ranged Attack )?Damage""")
-val attackSpeedRegex = Regex("""([\d.,]+) ?(?:Ranged Attack )?Attack Speed""")
-val percentRegex = Regex("""([\d.,]+)%""")
-val percentOnlyRegex = Regex("""^\+?([\d.,]+)%$""")
+private val valueRegex = Regex("""([\d.,]+)\s*Crowns?\b""")
+private val defenseRegex = Regex("""([\d.,]+)\s*Defense\b""")
+private val damageRegex = Regex("""([\d.,]+)\s*(?:Ranged Attack\s+)?Damage\b""")
+private val attackSpeedRegex = Regex("""([\d.,]+)\s*(?:Ranged Attack\s+)?Attack Speed\b""")
+private val percentRegex = Regex("""([\d.,]+)%""")
+private val percentOnlyRegex = Regex("""^\+?([\d.,]+)%$""")
+private val modifierRegex = Regex("""\(\+\s*([\d.,]+)x\)""", RegexOption.IGNORE_CASE)
 
-const val ABILITY_DAMAGE_SHARE = 0.5
-
-inline val ItemStack.value: Int
-    get() = loreString.firstNotNullOfOrNull { line ->
-        valueRegex.find(line)?.groups?.get(1)?.value
-            ?.replace(",", "")?.toDoubleOrNull()
-            ?.toInt()
-    } ?: 0
-
-inline val ItemStack.defence: Int
-    get() = loreString.firstNotNullOfOrNull { line ->
-        defRegex.find(line)?.groups?.get(1)?.value
-            ?.replace(",", "")?.toDoubleOrNull()
-            ?.toInt()
-    } ?: 0
-
-/** Raw weapon damage. Takes the highest "N [Ranged Attack ]Damage" line. */
-inline val ItemStack.damage: Double
-    get() = loreString.mapNotNull { line ->
-        damageRegex.find(line)?.groups?.get(1)?.value
-            ?.replace(",", "")?.toDoubleOrNull()
-    }.maxOrNull() ?: 0.0
-
-/** "N [Ranged Attack ]Attack Speed", defaulting to 1.0 when the item has no such line. */
-inline val ItemStack.attackSpeed: Double
-    get() = loreString.mapNotNull { line ->
-        attackSpeedRegex.find(line)?.groups?.get(1)?.value
-            ?.replace(",", "")?.toDoubleOrNull()
-    }.maxOrNull() ?: 1.0
+const val AUTO_ATTACK_SHARE = 0.5
+const val ABILITY_DAMAGE_SHARE = 1.0 - AUTO_ATTACK_SHARE
 
 /**
- * Ability Damage Boost in percent.
- * Supports both "10% Ability Damage Boost" on one line and the wrapped form
- * where "+10%" sits on the previous line.
+ * Ravengard equipment stats parsed from an item's lore.
  */
-inline val ItemStack.abilityDamageBoost: Double
-    get() {
-        val lines = loreString
-        for (i in lines.indices) {
-            if (!lines[i].contains("Ability Damage Boost")) continue
+data class ItemStats(
+    val value: Int = 0,
+    val damage: Double = 0.0,
+    val attackSpeed: Double = 1.0,
+    val defense: Double = 0.0,
+    val abilityDamageBoost: Double = 0.0,
+    val modifier: Double = 1.0
+) {
+    val isWeapon: Boolean get() = damage > 0.0
+    val isArmor: Boolean get() = defense > 0.0
+    val hasModifier: Boolean get() = modifier > 1.0
 
-            val raw = percentRegex.find(lines[i])?.groups?.get(1)?.value
-                ?: lines.getOrNull(i - 1)?.trim()?.let { percentOnlyRegex.find(it)?.groups?.get(1)?.value }
-                ?: continue
-            return raw.replace(",", "").toDoubleOrNull() ?: 0.0
-        }
-        return 0.0
+    val dps: Double get() = damage * attackSpeed
+    val abilityDamage: Double get() = damage * (1.0 + abilityDamageBoost / 100.0)
+
+    val weaponScore: Double
+        get() = damage * (AUTO_ATTACK_SHARE * attackSpeed + ABILITY_DAMAGE_SHARE * (1.0 + abilityDamageBoost / 100.0))
+    val armorScore: Double get() = defense
+    val score: Double get() = weaponScore + armorScore
+
+    companion object {
+        val EMPTY = ItemStats()
+
+        fun parse(lines: List<String>): ItemStats = ItemStats(
+            value = lines.firstStat(valueRegex)?.toInt() ?: 0,
+            damage = lines.maxStat(damageRegex) ?: 0.0,
+            attackSpeed = lines.maxStat(attackSpeedRegex) ?: 1.0,
+            defense = lines.maxStat(defenseRegex) ?: 0.0,
+            abilityDamageBoost = lines.abilityDamageBoost(),
+            modifier = lines.maxStat(modifierRegex) ?: 1.0
+        )
     }
+}
 
-inline val ItemStack.weaponScore: Double
-    get() = damage * ((1 - ABILITY_DAMAGE_SHARE) * attackSpeed +
-            ABILITY_DAMAGE_SHARE * (1 + abilityDamageBoost / 100.0))
+val ItemStack.itemStats: ItemStats
+    get() = ItemStats.parse(loreString)
+
+val ItemStack.itemScore: Double
+    get() = itemStats.score
+
+const val RAVENGARD_NAMESPACE = "hypixel_ravengard"
+
+val ItemStack.modelPath: String?
+    get() = get(DataComponents.ITEM_MODEL)
+        ?.takeIf { it.namespace == RAVENGARD_NAMESPACE }
+        ?.path
+
+val ItemStack.isUnusable: Boolean
+    get() = modelPath?.endsWith("_greyed") == true
+
+private fun String.toStatDouble(): Double? = replace(",", "").toDoubleOrNull()
+
+private fun List<String>.firstStat(regex: Regex): Double? {
+    for (line in this) {
+        val value = regex.find(line)?.groupValues?.get(1)?.toStatDouble() ?: continue
+        return value
+    }
+    return null
+}
+
+private fun List<String>.maxStat(regex: Regex): Double? =
+    mapNotNull { line -> regex.find(line)?.groupValues?.get(1)?.toStatDouble() }.maxOrNull()
+
+private fun List<String>.abilityDamageBoost(): Double {
+    for (i in indices) {
+        if (!this[i].contains("Ability Damage Boost")) continue
+
+        val raw = percentRegex.find(this[i])?.groupValues?.get(1)
+            ?: getOrNull(i - 1)?.trim()?.let { percentOnlyRegex.find(it)?.groupValues?.get(1) }
+            ?: continue
+        return raw.toStatDouble() ?: 0.0
+    }
+    return 0.0
+}
 
 object ArmorDefence {
     private val slots = arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
-    private val cached = MutableList(slots.size) { 0 }
+    private val cached = MutableList(slots.size) { 0.0 }
     private val lastStacks = Array(slots.size) { ItemStack.EMPTY }
 
-    val values: List<Int> get() = cached
+    val values: List<Double> get() = cached.toList()
 
-    fun defenceOf(slot: EquipmentSlot): Int {
+    fun defenseOf(slot: EquipmentSlot): Double {
         val index = slots.indexOf(slot)
-        return if (index >= 0) cached[index] else 0
+        return if (index >= 0) cached[index] else 0.0
     }
 
     @EventHandler
@@ -87,7 +117,7 @@ object ArmorDefence {
             if (ItemStack.matches(stack, lastStacks[i])) continue
 
             lastStacks[i] = stack.copy()
-            cached[i] = if (stack.isEmpty) 0 else stack.defence
+            cached[i] = if (stack.isEmpty) 0.0 else stack.itemStats.defense
         }
     }
 }

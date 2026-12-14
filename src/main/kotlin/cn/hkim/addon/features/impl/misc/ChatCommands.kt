@@ -8,6 +8,10 @@ import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.utils.cleanString
+import cn.hkim.addon.utils.ravengard.inRavengard
+import cn.hkim.addon.utils.ravengard.inRavengardInstance
+import cn.hkim.addon.utils.ravengard.statsMessage
+import cn.hkim.addon.utils.ravengard.valueMessage
 import cn.hkim.addon.utils.schedule
 import cn.hkim.addon.utils.sendCommand
 import cn.hkim.addon.utils.skyblock.InfoUtils
@@ -23,6 +27,8 @@ object ChatCommands : Module("Chat Commands", "Chat commands in party and co-op 
     private val loc by BooleanSetting("Loc", "", false).depends { commands }
     private val lore by BooleanSetting("Lore", "", false).depends { commands }
     private val roll by BooleanSetting("Roll", "", false).depends { commands }
+    private val stats by BooleanSetting("Stats", "", false).depends { commands }
+    private val value by BooleanSetting("Value", "", false).depends { commands }
 
     private val messageRegex = Regex("""^(Party|Co-op) > (?:\[[^]]*])? ?(\w{1,16}):? ?!(.+)$""")
 
@@ -51,7 +57,7 @@ object ChatCommands : Module("Chat Commands", "Chat commands in party and co-op 
 
     private fun execute(prefix: String, name: String, cmd: String, args: List<String>) {
         when (cmd) {
-            "help", "h" -> sendCommand("$prefix Commands: loc, lore, roll")
+            "help", "h" -> sendCommand("$prefix Commands: loc, lore, roll, stats, value")
             "loc" -> if (loc) sendCommand("$prefix ${InfoUtils.formatLocation()}")
             "lore" -> if (lore) sendCommand("$prefix ${InfoUtils.randomTip()}")
             "roll" -> if (roll) {
@@ -68,6 +74,14 @@ object ChatCommands : Module("Chat Commands", "Chat commands in party and co-op 
                 val items = InfoUtils.roll(type, times)
                 val result = InfoUtils.formatRollResult(type, items)
                 sendCommand("$prefix $name rolled ${type.displayName} $times times -> ${result ?: "Nothing :<"}")
+            }
+            "stats" -> {
+                if (!stats || prefix != "pchat" || !inRavengardInstance) return
+                sendCommand("$prefix ${statsMessage()}")
+            }
+            "value" -> {
+                if (!value || prefix != "pchat" || !inRavengard) return
+                sendCommand("$prefix ${valueMessage()}")
             }
         }
     }

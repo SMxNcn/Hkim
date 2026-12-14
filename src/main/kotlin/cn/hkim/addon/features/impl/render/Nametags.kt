@@ -7,7 +7,9 @@ import cn.hkim.addon.events.impl.RenderEvent
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
+import cn.hkim.addon.features.impl.misc.FreeCam
 import cn.hkim.addon.utils.*
+import cn.hkim.addon.utils.ravengard.inRavengard
 import cn.hkim.addon.utils.render.drawStyledBox
 import cn.hkim.addon.utils.render.drawText
 import cn.hkim.addon.utils.skyblock.DungeonUtils
@@ -17,7 +19,6 @@ import meteordevelopment.orbit.EventHandler
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
-import cn.hkim.addon.features.impl.misc.FreeCam
 
 @ModuleInfo("nametag", Category.RENDER)
 object Nametags : Module("Nametags", "Render a nametag above players.") {
@@ -91,7 +92,7 @@ object Nametags : Module("Nametags", "Render a nametag above players.") {
 
     private fun isValidSkyBlockPlayer(entity: Player): Boolean {
         val name = entity.displayName.string.clean
-        return if (forceSkyBlock) !name.contains("[NPC]") && !name.contains("CIT-")
+        return if (forceSkyBlock || inRavengard) !name.contains("[NPC]") && !name.contains("CIT-")
         else name.matches(playerRegex)
     }
 
@@ -107,7 +108,7 @@ object Nametags : Module("Nametags", "Render a nametag above players.") {
     fun shouldRemoveGlowing() = enabled && teammateESP && removeGlowing && LocationUtils.inDungeons
 
     @JvmStatic
-    fun canDisplayNametags() = enabled && (forceSkyBlock || LocationUtils.inSkyBlock)
+    fun canDisplayNametags() = enabled && (forceSkyBlock || LocationUtils.inSkyBlock || inRavengard)
 
     @JvmStatic
     fun shouldShowOwnNametag(): Boolean = enabled && showOwnNametag && !mc.options.cameraType.isFirstPerson
