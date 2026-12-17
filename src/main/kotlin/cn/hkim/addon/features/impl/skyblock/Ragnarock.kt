@@ -17,7 +17,7 @@ import cn.hkim.addon.utils.sendCommand
 import cn.hkim.addon.utils.strength
 import meteordevelopment.orbit.EventHandler
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
-import net.minecraft.sounds.SoundEvents
+import net.minecraft.resources.Identifier
 
 @ModuleInfo("ragnarock", Category.SKYBLOCK)
 object Ragnarock : Module("Ragnarock", "Alerts when you cast the Ragnarock.") {
@@ -29,6 +29,7 @@ object Ragnarock : Module("Ragnarock", "Alerts when you cast the Ragnarock.") {
     private val customStrengthMessage by TextSetting("Announce Message", "Strength gained message. %s for strength gained.", "Gained strength from Ragnarock: %s").depends { announceStrengthGained }
 
     private val cancelRegex = Regex("Ragnarock was cancelled due to (?:being hit|taking damage)!")
+    private val ragnarockSound = Identifier.fromNamespaceAndPath("hypixel_skyblock", "mob.wolf_howl2")
 
     @EventHandler
     private fun onChat(event: ChatReceiveEvent) {
@@ -39,10 +40,7 @@ object Ragnarock : Module("Ragnarock", "Alerts when you cast the Ragnarock.") {
     @EventHandler
     private fun onPacket(event: PacketReceiveEvent) {
         if (!enabled || event.packet !is ClientboundSoundPacket) return
-        if (event.packet.pitch == 1.4920635f && mc.player?.mainHandItem?.itemId == "RAGNAROCK_AXE" &&
-            SoundEvents.WOLF_SOUNDS.entries.any {
-                (_, variant) -> variant.adultSounds().deathSound() == event.packet.sound || variant.babySounds().deathSound() == event.packet.sound
-            }) {
+        if (event.packet.pitch == 1.4920635f && event.packet.sound.value().location() == ragnarockSound && mc.player?.mainHandItem?.itemId == "RAGNAROCK_AXE") {
             val strengthGained = ((mc.player?.mainHandItem?.strength ?: return) * 1.5).toInt()
             if (islandMessage) {
                 IslandRenderer.showMessage(
