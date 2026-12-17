@@ -54,6 +54,7 @@ object IslandRenderer {
     private var lastTickMs = 0L
     private var radius = 8f
     private var background = 0
+    private var forcedTopY: Float? = null
 
     init {
         anchorYTween.snap(FALLBACK_TOP_OFFSET)
@@ -88,10 +89,12 @@ object IslandRenderer {
         animationDurationMs: Long,
         homeContent: IslandContent? = null,
         blurRadius: Float = 0f,
+        forcedTopY: Float? = null,
     ) {
         this.radius = radius
         this.background = background
         this.animationDurationMs = animationDurationMs
+        this.forcedTopY = forcedTopY
 
         val now = System.currentTimeMillis()
         val delta = if (lastTickMs == 0L) 0L else (now - lastTickMs).coerceIn(0L, 250L)
@@ -195,8 +198,11 @@ object IslandRenderer {
     }
 
     private fun anchorY(now: Long): Float {
-        val bossBarBottom = BossBarLayout.bottomY()
-        anchorYTween.target(if (bossBarBottom > 0f) bossBarBottom + BOSS_BAR_GAP else FALLBACK_TOP_OFFSET, now)
+        val targetY = forcedTopY ?: run {
+            val bossBarBottom = BossBarLayout.bottomY()
+            if (bossBarBottom > 0f) bossBarBottom + BOSS_BAR_GAP else FALLBACK_TOP_OFFSET
+        }
+        anchorYTween.target(targetY, now)
         return anchorYTween.get(now)
     }
 

@@ -14,6 +14,7 @@ import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.utils.Colors
 import cn.hkim.addon.utils.ServerUtils
 import cn.hkim.addon.utils.ravengard.inRavengard
+import cn.hkim.addon.utils.ravengard.inRavengardInstance
 import cn.hkim.addon.utils.render.island.*
 import cn.hkim.addon.utils.render.island.messages.AutopetIslandMessage
 import cn.hkim.addon.utils.render.island.messages.PickaxeAbilityIslandMessage
@@ -142,20 +143,21 @@ object DynamicIsland : Module("Dynamic Island", "Apple-style dynamic island HUD 
     }
 
     override fun render(graphics: GuiGraphicsExtractor, tickTracker: DeltaTracker) {
-        if (!enabled || inRavengard || (!canRenderTabOnIsland && IslandHost.listShowing)) return
+        if (!enabled || (!canRenderTabOnIsland && IslandHost.listShowing)) return
 
         IslandRenderer.render(
             graphics, RADIUS, backgroundColor, animationDurationMs, homeContent,
-            effectiveBlurRadius,
+            effectiveBlurRadius, forcedTopY = islandTopY,
         )
         super.render(graphics, tickTracker)
     }
 
     fun renderStandalone(graphics: GuiGraphicsExtractor) {
-        if (enabled || inRavengard || IslandHost.listShowing) return
+        if (enabled || IslandHost.listShowing) return
         IslandRenderer.render(
             graphics, RADIUS, backgroundColor, animationDurationMs,
             blurRadius = effectiveBlurRadius,
+            forcedTopY = islandTopY,
         )
     }
 
@@ -163,7 +165,9 @@ object DynamicIsland : Module("Dynamic Island", "Apple-style dynamic island HUD 
 
     val effectiveBlurRadius: Float get() = if (backgroundBlur) backgroundBlurRadius else 0f
 
-    val canRenderTabOnIsland: Boolean get() = enabled && tabOnIsland && !inRavengard
+    val canRenderTabOnIsland: Boolean get() = enabled && tabOnIsland && !inRavengardInstance
+
+    private val islandTopY: Float? get() = if (inRavengard) 14f else null
 
     override fun onDisable() = IslandQueue.clear()
 }
