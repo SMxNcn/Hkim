@@ -1,5 +1,9 @@
 package cn.hkim.addon.gui.screen
 
+//? if 26.4 {
+/*import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
+*///? }
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.RenderCompat
@@ -7,13 +11,9 @@ import cn.hkim.addon.config.ModuleConfig
 import cn.hkim.addon.features.impl.misc.MainMenuModule
 import cn.hkim.addon.gui.Background
 import cn.hkim.addon.gui.ClientButton
-//? if 26.4 {
-/*import cn.hkim.addon.utils.mcGuiMouseX
-import cn.hkim.addon.utils.mcGuiMouseY
-*///? }
+import cn.hkim.addon.utils.buildGradientComponent
 import cn.hkim.addon.utils.mcVersion
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRectWithBorder
-import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoGradientText
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoText
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoTextWidth
 import cn.hkim.addon.utils.withColor
@@ -82,7 +82,7 @@ class MainMenu : Screen(Component.literal("Main Menu")) {
         //this.extractBackground(graphics)
         //? }
         graphics.drawSkikoText(s1, skikoTextWidth(s2, fontSize) + 4, (height - 14).toFloat(), fontSize, 0xFFFFFFFF.toInt())
-        graphics.drawSkikoGradientText(s2, 4f, (height - 14).toFloat(), fontSize, startColor, endColor)
+        graphics.drawSkikoText(buildGradientComponent(s2, startColor, endColor, 3), 4f, (height - 14).toFloat(), fontSize, 0xFFFFFFFF.toInt())
         graphics.drawSkikoText(s3, (width - skikoTextWidth(s3, fontSize) - 4), (height - 14).toFloat(), fontSize, 0xFFFFFFFF.toInt())
     }
 

@@ -144,8 +144,6 @@ object Background {
         if (mc.options.menuBackgroundBlurriness >= 1) {
             graphics.blurBeforeThisStratum()
         }
-
-        graphics.blit(RenderCompat.GUI_TEXTURED, Screen.MENU_BACKGROUND, 0, 0, 0f, 0f, screen.width, screen.height, 32, 32)
     }
 
     fun renderBackgroundWithAlpha(screen: Screen, graphics: GuiGraphicsExtractor, texture: Identifier, offsetX: Float, offsetY: Float, alpha: Float) {
