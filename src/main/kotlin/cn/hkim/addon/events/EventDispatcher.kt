@@ -9,14 +9,26 @@ import cn.hkim.addon.utils.skyblock.farming.Plot
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
+import net.fabricmc.fabric.api.event.player.UseBlockCallback
+import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
+import net.minecraft.world.InteractionResult
 
 class EventDispatcher {
     companion object {
         fun postEvents() {
+            UseItemCallback.EVENT.register { _, _, hand ->
+                Hkim.EVENT_BUS.post(WorldEvent.ItemUse(hand))
+                InteractionResult.PASS
+            }
+            UseBlockCallback.EVENT.register { _, _, hand, _ ->
+                Hkim.EVENT_BUS.post(WorldEvent.BlockUse(hand))
+                InteractionResult.PASS
+            }
+
             ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
                 Hkim.EVENT_BUS.post(WorldEvent.Load())
                 Plot.load()

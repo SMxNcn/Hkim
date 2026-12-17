@@ -73,6 +73,15 @@ inline val ItemStack.strength: Int
 inline val ItemStack.hasEthermerge: Boolean
     get() = customData.getInt("ethermerge").orElse(0) == 1
 
+val ItemStack.hasShadowWarp: Boolean
+    get() {
+        val scrolls = customData.getListOrEmpty("ability_scroll")
+        for (i in 0 until scrolls.size) {
+            if (scrolls.getStringOr(i, "") == "SHADOW_WARP_SCROLL") return true
+        }
+        return false
+    }
+
 inline val ItemStack.isRecombobulated: Boolean
     get() = customData.getInt("rarity_upgrades").orElse(0) == 1
 

@@ -2,6 +2,7 @@ package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.Hkim;
 import cn.hkim.addon.events.impl.GuiEvent;
+import cn.hkim.addon.features.impl.render.CameraHelper;
 import cn.hkim.addon.utils.rotation.RotationUtils;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -51,6 +52,11 @@ public class ClientPacketListenerMixin {
             return RotationUtils.getServerPitch();
         }
         return player.getXRot();
+    }
+
+    @Inject(method = "handleMovePlayer", at = @At("TAIL"))
+    private void hkim$smoothTeleportAfterMovePlayer(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+        CameraHelper.onPlayerTeleport();
     }
 
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))

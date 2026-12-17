@@ -102,36 +102,43 @@ public abstract class CameraMixin {
 
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
     private void onAlignWithEntityTail(float partialTicks, CallbackInfo ci) {
-        if (!hkim$inTransition) return;
+        Camera self = (Camera) (Object) this;
+        CameraAccessor cam = (CameraAccessor) this;
 
-        CameraType current = mc.options.getCameraType();
+        if (hkim$inTransition) {
+            CameraType current = mc.options.getCameraType();
 
-        if (current.isFirstPerson()) {
-            Camera self = (Camera) (Object) this;
-            CameraAccessor cam = (CameraAccessor) this;
+            if (current.isFirstPerson()) {
+                float fullZoom;
+                if (CameraHelper.canCameraClip()) fullZoom = CameraHelper.getDistance();
+                else fullZoom = getMaxZoom(CameraHelper.getDistance());
 
-            float fullZoom;
-            if (CameraHelper.canCameraClip()) fullZoom = CameraHelper.getDistance();
-            else fullZoom = getMaxZoom(CameraHelper.getDistance());
-
-            Vec3 eyePos = self.position();
-            Vector3f offsetWorld = new Vector3f(0.0f, 0.0f, fullZoom);
-            if (hkim$prevCameraType.isMirrored() && mc.player != null) {
-                float yaw = mc.player.getViewYRot(partialTicks);
-                float pitch = mc.player.getViewXRot(partialTicks);
-                float rad = (float) Math.PI / 180.0f;
-                Quaternionf mirror = new Quaternionf()
-                    .rotationYXZ(-yaw * rad, pitch * rad, 0.0f);
-                offsetWorld.rotate(mirror);
-            } else {
-                offsetWorld.rotate(self.rotation());
+                Vec3 eyePos = self.position();
+                Vector3f offsetWorld = new Vector3f(0.0f, 0.0f, fullZoom);
+                if (hkim$prevCameraType.isMirrored() && mc.player != null) {
+                    float yaw = mc.player.getViewYRot(partialTicks);
+                    float pitch = mc.player.getViewXRot(partialTicks);
+                    float rad = (float) Math.PI / 180.0f;
+                    Quaternionf mirror = new Quaternionf()
+                        .rotationYXZ(-yaw * rad, pitch * rad, 0.0f);
+                    offsetWorld.rotate(mirror);
+                } else {
+                    offsetWorld.rotate(self.rotation());
+                }
+                Vec3 thirdPersonPos = new Vec3(
+                    eyePos.x + (double) offsetWorld.x(),
+                    eyePos.y + (double) offsetWorld.y(),
+                    eyePos.z + (double) offsetWorld.z()
+                );
+                cam.invokeSetPosition(thirdPersonPos.lerp(eyePos, easeOutCubic(1.0f - hkim$transitionProgress)));
             }
-            Vec3 thirdPersonPos = new Vec3(
-                eyePos.x + (double) offsetWorld.x(),
-                eyePos.y + (double) offsetWorld.y(),
-                eyePos.z + (double) offsetWorld.z()
-            );
-            cam.invokeSetPosition(thirdPersonPos.lerp(eyePos, easeOutCubic(1.0f - hkim$transitionProgress)));
+        }
+
+        if (!FreeCam.isFreecamActive()) {
+            Vec3 smoothPos = CameraHelper.getSmoothTeleportPos(self.position());
+            if (smoothPos != null) {
+                cam.invokeSetPosition(smoothPos);
+            }
         }
     }
 
