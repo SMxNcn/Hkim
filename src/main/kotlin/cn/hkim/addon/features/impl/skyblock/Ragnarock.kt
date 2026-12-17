@@ -29,7 +29,10 @@ object Ragnarock : Module("Ragnarock", "Alerts when you cast the Ragnarock.") {
     private val customStrengthMessage by TextSetting("Announce Message", "Strength gained message. %s for strength gained.", "Gained strength from Ragnarock: %s").depends { announceStrengthGained }
 
     private val cancelRegex = Regex("Ragnarock was cancelled due to (?:being hit|taking damage)!")
-    private val ragnarockSound = Identifier.fromNamespaceAndPath("hypixel_skyblock", "mob.wolf_howl2")
+    private val ragnarockSounds = setOf(
+        Identifier.fromNamespaceAndPath("hypixel_skyblock", "mob.wolf_howl1"),
+        Identifier.fromNamespaceAndPath("hypixel_skyblock", "mob.wolf_howl2"),
+    )
 
     @EventHandler
     private fun onChat(event: ChatReceiveEvent) {
@@ -40,7 +43,7 @@ object Ragnarock : Module("Ragnarock", "Alerts when you cast the Ragnarock.") {
     @EventHandler
     private fun onPacket(event: PacketReceiveEvent) {
         if (!enabled || event.packet !is ClientboundSoundPacket) return
-        if (event.packet.pitch == 1.4920635f && event.packet.sound.value().location() == ragnarockSound && mc.player?.mainHandItem?.itemId == "RAGNAROCK_AXE") {
+        if (event.packet.pitch == 1.4920635f && event.packet.sound.value().location() in ragnarockSounds && mc.player?.mainHandItem?.itemId == "RAGNAROCK_AXE") {
             val strengthGained = ((mc.player?.mainHandItem?.strength ?: return) * 1.5).toInt()
             if (islandMessage) {
                 IslandRenderer.showMessage(
