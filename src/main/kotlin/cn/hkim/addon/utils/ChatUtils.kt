@@ -1,8 +1,10 @@
 package cn.hkim.addon.utils
 
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.features.impl.misc.ClickGUI
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 //? if 26.4 {
 //import net.minecraft.network.chat.FormattedText
 //? }
@@ -22,15 +24,25 @@ fun <T : Any> Component.visitStyled(style: Style, consumer: (Style, String) -> O
     *///? }
 }
 
-val prefix = Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)
+private val name = Component.literal("")
     .append("H".withColor(0xAD74E6).withStyle(ChatFormatting.BOLD))
     .append("k".withColor(0x9A82EC).withStyle(ChatFormatting.BOLD))
     .append("i".withColor(0x888FF3).withStyle(ChatFormatting.BOLD))
     .append("m".withColor(0x759DF9).withStyle(ChatFormatting.BOLD))
+
+private val arrowPrefix = name.copy().append(Component.literal(" §8»"))
+
+private val bracketPrefix = Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)
+    .append(name.copy())
     .append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY))
 
+private fun buildPrefix(): MutableComponent = when (ClickGUI.getPrefixStyle()) {
+    0 -> arrowPrefix.copy()
+    else -> bracketPrefix.copy()
+}
+
 fun modMessage(message: Any?) {
-    val text = prefix.copy().append(Component.literal("§r §7$message"))
+    val text = buildPrefix().append(Component.literal("§r §7$message"))
     mc.execute { mc.gui.hud.chat.addClientSystemMessage(text) }
 }
 
