@@ -15,7 +15,6 @@ import cn.hkim.addon.utils.skyblock.LocationUtils
 import meteordevelopment.orbit.EventHandler
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.item.FishingRodItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.SwingAnimation
 
@@ -115,10 +114,14 @@ object AutoFish : Module("Auto Fish", "Automatically casts and reels the fishing
                 }
 
                 val outOfWaterTime = (hook as FishingHookAccessor).outOfWaterTime
-                if (!hook.isInLava && outOfWaterTime > 5) {
-                    reelInTick = currentTime + (0..2).random()
-                    hasReeledIn = false
-                    currentState = FishingState.CAST
+                val wrongMedium = when (rodTypeOf(player.mainHandItem)) {
+                    RodType.WATER -> hook.isInLava || hook.onGround() || outOfWaterTime > 5
+                    RodType.LAVA -> !hook.isInLava && (hook.isInWater || hook.onGround() || outOfWaterTime > 5)
+                    RodType.OTHER -> !hook.onGround() && (hook.isInWater || hook.isInLava || outOfWaterTime > 5)
+                    null -> !hook.isInLava && outOfWaterTime > 5
+                }
+                if (wrongMedium) {
+                    reset()
                     return
                 }
 
@@ -176,9 +179,12 @@ object AutoFish : Module("Auto Fish", "Automatically casts and reels the fishing
         armorStand?.let { fishBitten = true }
     }
 
-    private fun isValidRod(item: ItemStack): Boolean {
-        return item.item is FishingRodItem && !item.itemId.containsOneOf("FLAY", "WHIP")
+    private fun rodTypeOf(item: ItemStack): RodType? {
+        if (item.isEmpty) return null
+        return RodType.entries.firstOrNull { item.itemId.containsOneOf(it.itemId) }
     }
+
+    private fun isValidRod(item: ItemStack): Boolean = rodTypeOf(item) != null
 
     private fun reset() {
         currentState = FishingState.IDLE
@@ -188,5 +194,11 @@ object AutoFish : Module("Auto Fish", "Automatically casts and reels the fishing
         reelInTick = 0L
         hasReeledIn = false
         skipNextCast = false
+    }
+
+    enum class RodType(val itemId: List<String>) {
+        WATER(listOf("FISHING_ROD", "CHALLENGE_ROD", "CHAMP_ROD", "LEGEND_ROD", "ROD_OF_THE_SEA", "GIANT_FISHING_ROD", "BINGO_ROD")),
+        LAVA(listOf("STARTER_LAVA_ROD", "POLISHED_TOPAZ_ROD", "MAGMA_ROD", "INFERNO_ROD", "HELLFIRE_ROD", "BINGO_LAVA_ROD")),
+        OTHER(listOf("DIRT_ROD"))
     }
 }
