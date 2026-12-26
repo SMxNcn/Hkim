@@ -9,9 +9,9 @@ import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.mixins.accessors.MultiPlayerGameModeAccessor
 import cn.hkim.addon.utils.*
-import cn.hkim.addon.utils.rotation.RotationUtils
 import cn.hkim.addon.utils.notification.NotificationManager
 import cn.hkim.addon.utils.render.drawWireFrameBox
+import cn.hkim.addon.utils.rotation.RotationUtils
 import cn.hkim.addon.utils.skyblock.mining.*
 import cn.hkim.addon.utils.skyblock.mining.MineralType.Companion.isHighPriorityBlock
 import meteordevelopment.orbit.EventHandler
@@ -62,6 +62,8 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private const val CLUSTER_RADIUS = 2.0
     private const val CLUSTER_RADIUS_SQ = CLUSTER_RADIUS * CLUSTER_RADIUS
     private const val PENDING_BREAK_TIMEOUT = 20L  // ticks; bounded hold after a pre-aim clear
+
+    private val NO_DESTROY_TARGET = BlockPos(-1, -1, -1)
 
     private var currentTarget: BlockPos? = null
     private var currentHitPos: Vec3? = null
@@ -220,13 +222,14 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private fun resetStaleDestroyPos() {
         val gameMode = mc.gameMode ?: return
         if (gameMode.isDestroying) return
-        (gameMode as? MultiPlayerGameModeAccessor)?.setDestroyBlockPos(null)
+        val accessor = gameMode as? MultiPlayerGameModeAccessor ?: return
+        if (accessor.destroyBlockPos != NO_DESTROY_TARGET) accessor.setDestroyBlockPos(NO_DESTROY_TARGET)
     }
 
     private fun abortCurrentMining() {
         val gameMode = mc.gameMode ?: return
         if (gameMode.isDestroying) gameMode.stopDestroyBlock()
-        (gameMode as? MultiPlayerGameModeAccessor)?.setDestroyBlockPos(null)
+        (gameMode as? MultiPlayerGameModeAccessor)?.setDestroyBlockPos(NO_DESTROY_TARGET)
     }
 
     private fun markPendingBreak(pos: BlockPos, player: Player) {
