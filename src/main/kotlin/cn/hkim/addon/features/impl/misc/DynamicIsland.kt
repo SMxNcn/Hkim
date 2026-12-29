@@ -1,6 +1,7 @@
 package cn.hkim.addon.features.impl.misc
 
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.tab.TabAnimation
 import cn.hkim.addon.config.settings.BooleanSetting
 import cn.hkim.addon.config.settings.ColorSetting
 import cn.hkim.addon.config.settings.DropdownSetting
@@ -143,12 +144,29 @@ object DynamicIsland : Module("Dynamic Island", "Apple-style dynamic island HUD 
     }
 
     override fun render(graphics: GuiGraphicsExtractor, tickTracker: DeltaTracker) {
-        if (!enabled || (!canRenderTabOnIsland && IslandHost.listShowing)) return
-
-        IslandRenderer.render(
-            graphics, RADIUS, backgroundColor, animationDurationMs, homeContent,
-            effectiveBlurRadius, forcedTopY = islandTopY,
-        )
+        if (!enabled) return
+        val tab = TabAnimation.beginIsland()
+        if (tab != null) {
+            val container = tab.container
+            if (container != null) {
+                val shape = IslandRenderer.renderTab(
+                    graphics, RADIUS, backgroundColor, animationDurationMs, homeContent,
+                    effectiveBlurRadius, islandTopY, container, tab.progress,
+                )
+                TabAnimation.drawContent(graphics, tickTracker, shape, tab)
+            } else {
+                IslandRenderer.render(
+                    graphics, RADIUS, backgroundColor, animationDurationMs, homeContent,
+                    effectiveBlurRadius, forcedTopY = islandTopY,
+                )
+                TabAnimation.drawContent(graphics, tickTracker, null, tab)
+            }
+        } else if (canRenderTabOnIsland || !IslandHost.listShowing) {
+            IslandRenderer.render(
+                graphics, RADIUS, backgroundColor, animationDurationMs, homeContent,
+                effectiveBlurRadius, forcedTopY = islandTopY,
+            )
+        }
         super.render(graphics, tickTracker)
     }
 
@@ -169,5 +187,8 @@ object DynamicIsland : Module("Dynamic Island", "Apple-style dynamic island HUD 
 
     private val islandTopY: Float? get() = if (inRavengard) 14f else null
 
-    override fun onDisable() = IslandQueue.clear()
+    override fun onDisable() {
+        IslandQueue.clear()
+        TabAnimation.reset()
+    }
 }

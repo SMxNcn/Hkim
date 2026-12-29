@@ -46,6 +46,10 @@ data class BackdropBlurState(
     val displayBounds: ScreenRectangle,
     val blur: BackdropBlur,
     val targetKey: Int,
+    val panelX0: Float,
+    val panelY0: Float,
+    val panelX1: Float,
+    val panelY1: Float,
 ) : PictureInPictureRenderState {
     override fun x0() = captureBounds.left()
     override fun y0() = captureBounds.top()
@@ -108,7 +112,7 @@ class BackdropBlurPIP : PictureInPictureRenderer<BackdropBlurState>() {
             target.lastUsedNanos = now
 
             val encoder = RenderSystem.getDevice().createCommandEncoder()
-            writeUniforms(encoder, target, state, scale, mainW, mainH, capX0, capY0, capX1, capY1, blurW, blurH, outW, outH, outScale, downsample)
+            writeUniforms(encoder, target, state, scale, mainW, mainH, capX0, capY0, capX1, capY1, blurW, blurH, outW, outH, downsample)
 
             val sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
             val buffer = target.uniformBuffer ?: return
@@ -181,7 +185,7 @@ class BackdropBlurPIP : PictureInPictureRenderer<BackdropBlurState>() {
         mainH: Int,
         capX0: Int, capY0: Int, capX1: Int, capY1: Int,
         blurW: Int, blurH: Int,
-        outW: Int, outH: Int, outScale: Int,
+        outW: Int, outH: Int,
         downsample: Int
     ) {
         val buffer = target.uniformBuffer ?: return
@@ -209,17 +213,19 @@ class BackdropBlurPIP : PictureInPictureRenderer<BackdropBlurState>() {
         putBlurPass(bytes, blurW, blurH, radiusPx, 0f, 1f)
         skipUniformPadding(bytes)
 
-        val panel = state.panelBounds
-        val panelX0 = panel.left() * scale
-        val panelY0 = panel.top() * scale
-        val panelX1 = panel.right() * scale
-        val panelY1 = panel.bottom() * scale
-        val outScaleF = outScale.toFloat()
-        val ix0 = (panelX0 - capX0).toFloat() / outScaleF
-        val ix1 = (panelX1 - capX0).toFloat() / outScaleF
-        val iy0 = (capY1 - panelY1).toFloat() / outScaleF
-        val iy1 = (capY1 - panelY0).toFloat() / outScaleF
-        val corner = (state.blur.cornerRadius ?: 0f).coerceAtLeast(0f) * scale / outScaleF
+        val panelX0 = state.panelX0 * scale
+        val panelY0 = state.panelY0 * scale
+        val panelX1 = state.panelX1 * scale
+        val panelY1 = state.panelY1 * scale
+        val capW = capX1 - capX0
+        val capH = capY1 - capY0
+        val outToCaptureX = capW.toFloat() / outW
+        val outToCaptureY = capH.toFloat() / outH
+        val ix0 = (panelX0 - capX0) / outToCaptureX
+        val ix1 = (panelX1 - capX0) / outToCaptureX
+        val iy0 = (capY1 - panelY1) / outToCaptureY
+        val iy1 = (capY1 - panelY0) / outToCaptureY
+        val corner = (state.blur.cornerRadius ?: 0f).coerceAtLeast(0f) * scale / ((outToCaptureX + outToCaptureY) * 0.5f)
 
         val tint = state.blur.tint
         val tintA = (tint ushr 24 and 0xFF) / 255f

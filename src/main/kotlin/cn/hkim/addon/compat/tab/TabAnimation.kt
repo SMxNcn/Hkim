@@ -2,21 +2,20 @@ package cn.hkim.addon.compat.tab
 
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.features.impl.misc.DynamicIsland
+import cn.hkim.addon.gui.screen.HudEditScreen
 import cn.hkim.addon.hud.Bounds
-import cn.hkim.addon.runtime.BackdropBlur
 import cn.hkim.addon.utils.render.Easing
 import cn.hkim.addon.utils.render.GuiAnimation
 import cn.hkim.addon.utils.render.island.IslandAnchor
 import cn.hkim.addon.utils.render.island.IslandHost
 import cn.hkim.addon.utils.render.island.IslandUser
-import cn.hkim.addon.utils.render.island.towards
-import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawBackdropBlur
-import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRect
+import net.minecraft.client.DeltaTracker
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 
 object TabAnimation {
     private const val CONTAINER_PADDING = 2f
+    private const val MEASURE_OFFSET = 4096f
 
     private val anim = GuiAnimation.create(0f, 0f)
         .duration(150L)
@@ -24,10 +23,9 @@ object TabAnimation {
 
     private var target = 0f
     private var listRect: Bounds? = null
-    private var morphFrom: IslandAnchor? = null
 
     private var measuring: TabBounds? = null
-    private var clipping = false
+    private var measuringBackground: TabBounds? = null
     private var offsetY = 0f
     private var insideSpan = false
     private var alpha = 1f
@@ -35,7 +33,16 @@ object TabAnimation {
     private var skyHanniUpAt = 0L
     private var externalDrawRequested = false
     private var externalUp = false
+    private var suppressNative = false
+    private var inManualRender = false
+
     var forcingListKey = false
+
+    class TabFrame internal constructor(
+        val progress: Float,
+        val container: Bounds?,
+        internal val external: Boolean,
+    )
 
     @JvmStatic
     fun requestExternalDraw(): Boolean {
@@ -47,30 +54,39 @@ object TabAnimation {
     }
 
     @JvmStatic
-    fun begin(graphics: GuiGraphicsExtractor): Boolean {
+    fun shouldSuppressNative(): Boolean {
+        if (inManualRender || !suppressNative) return false
+        if (!DynamicIsland.enabled || !DynamicIsland.canRenderTabOnIsland) return false
+        if (mc.gui.hud.isHidden || mc.gui.screen() is HudEditScreen) return false
+        return true
+    }
+
+    @JvmStatic
+    fun noteNativeFrame() {
+        if (inManualRender) return
+        IslandHost.listShowing = listShowingNow()
+    }
+
+    fun beginIsland(): TabFrame? {
+        suppressNative = false
         IslandHost.listShowing = listShowingNow()
 
         val drawnThisFrame = externalDrawRequested
         externalDrawRequested = false
         if (drawnThisFrame) externalUp = true
 
-        clipping = false
-        offsetY = 0f
-        insideSpan = false
-        alpha = 1f
-        if (!DynamicIsland.enabled || !DynamicIsland.canRenderTabOnIsland) {
-            externalUp = false
-            listRect = null
-            releaseTab()
-            return false
+        if (!DynamicIsland.canRenderTabOnIsland) {
+            resetState()
+            return null
         }
 
         if (IslandHost.hasOther(IslandUser.TAB)) {
             if (listRect != null) anim.snapTo(0f)
-            listRect = null
             target = 0f
+            externalUp = false
+            listRect = null
             releaseTab()
-            return false
+            return null
         }
 
         if (externalUp) {
@@ -79,24 +95,85 @@ object TabAnimation {
             if (!drawnThisFrame && progress <= 0f) {
                 externalUp = false
             } else {
-                openSpan(graphics, progress)
-                SkyHanniTab.draw(graphics)
-                return false
+                return prepare(progress, external = true)
             }
         }
 
         val down = mc.options.keyPlayerList.isDown
         setTarget(if (down) 1f else 0f)
-
         val progress = anim.getValue()
         if (!down && progress <= 0f) {
             listRect = null
             releaseTab()
-            return false
+            return null
+        }
+        return prepare(progress, external = false)
+    }
+
+    fun drawContent(graphics: GuiGraphicsExtractor, tickTracker: DeltaTracker, shape: IslandAnchor?, frame: TabFrame) {
+        val progress = frame.progress
+        insideSpan = true
+        alpha = ((progress - 0.1f) / (0.5f - 0.1f)).coerceIn(0f, 1f)
+
+        var pushed = false
+        var scissor = false
+        val container = frame.container
+        if (container != null && shape != null && progress < 1f) {
+            val inset = shape.radius * 0.2929f
+            val left = (shape.bounds.x + inset).toInt()
+            val top = (shape.bounds.y + inset).toInt()
+            val right = (shape.bounds.x + shape.bounds.w - inset).toInt().coerceAtLeast(left + 1)
+            val bottom = (shape.bounds.y + shape.bounds.h - inset).toInt().coerceAtLeast(top + 1)
+            graphics.enableScissor(left, top, right, bottom)
+            scissor = true
+        }
+        if (container == null) {
+            graphics.pose().pushMatrix()
+            graphics.pose().translate(0f, -MEASURE_OFFSET)
+            pushed = true
+            offsetY = MEASURE_OFFSET
+        } else {
+            offsetY = 0f
         }
 
-        openSpan(graphics, progress)
-        return !down
+        if (scissor) {
+            measuring = null
+            measuringBackground = null
+        } else {
+            measuring = TabBounds()
+            measuringBackground = TabBounds()
+        }
+        try {
+            if (frame.external) {
+                SkyHanniTab.draw(graphics)
+            } else {
+                forcingListKey = true
+                inManualRender = true
+                try {
+                    VanillaTab.draw(graphics, tickTracker)
+                } finally {
+                    inManualRender = false
+                    forcingListKey = false
+                }
+            }
+        } finally {
+            insideSpan = false
+            if (pushed) graphics.pose().popMatrix()
+            if (scissor) graphics.disableScissor()
+            finishMeasuring()
+        }
+    }
+
+    fun reset() {
+        insideSpan = false
+        inManualRender = false
+        forcingListKey = false
+        measuring = null
+        measuringBackground = null
+        offsetY = 0f
+        alpha = 1f
+        skyHanniUpAt = 0L
+        resetState()
     }
 
     @JvmStatic
@@ -107,7 +184,7 @@ object TabAnimation {
     @JvmStatic
     fun dropTabBackground(color: Int, bounds: ScreenRectangle?): Boolean {
         if (!insideSpan || color != 0x80000000.toInt()) return false
-        measuring?.include(bounds)
+        measuringBackground?.include(bounds)
         return true
     }
 
@@ -118,84 +195,50 @@ object TabAnimation {
         return (color and 0x00FFFFFF) or (faded shl 24)
     }
 
-    @JvmStatic
-    fun end(graphics: GuiGraphicsExtractor) {
-        insideSpan = false
-        val offset = offsetY
-        offsetY = 0f
-        if (offset != 0f) graphics.pose().popMatrix()
-        if (clipping) {
-            graphics.disableScissor()
-            clipping = false
-        }
+    private fun prepare(progress: Float, external: Boolean): TabFrame {
+        suppressNative = true
+        val rect = listRect ?: return TabFrame(progress, null, external)
+        IslandHost.acquire(IslandUser.TAB)
+        val container = Bounds(
+            rect.x - CONTAINER_PADDING, rect.y - CONTAINER_PADDING,
+            rect.w + CONTAINER_PADDING * 2f, rect.h + CONTAINER_PADDING * 2f,
+        )
+        return TabFrame(progress, container, external)
+    }
 
+    private fun finishMeasuring() {
         val collector = measuring ?: return
+        val background = measuringBackground
         measuring = null
-        val measured = collector.result
+        measuringBackground = null
+        val offset = offsetY
+
+        val content = collector.result?.let { shift(it, offset) }
+        val backgroundRect = background?.result?.let { shift(it, offset) }
+        val measured = backgroundRect ?: content
         if (measured == null) {
             listRect = null
             releaseTab()
             return
         }
+        listRect = if (SkyHanniTab.hidesBackground()) union(measured, SkyHanniTab.listBounds()) else measured
+    }
 
-        val rect = if (offset == 0f) measured else Bounds(measured.x, measured.y + offset, measured.w, measured.h)
-        listRect = if (SkyHanniTab.hidesBackground()) union(rect, SkyHanniTab.listBounds()) else rect
+    private fun shift(rect: Bounds, offset: Float): Bounds =
+        if (offset == 0f) rect else Bounds(rect.x, rect.y + offset, rect.w, rect.h)
+
+    private fun resetState() {
+        externalUp = false
+        externalDrawRequested = false
+        target = 0f
+        anim.snapTo(0f)
+        listRect = null
+        releaseTab()
     }
 
     private fun listShowingNow(): Boolean =
         mc.options.keyPlayerList.isDown ||
             (skyHanniUpAt != 0L && System.currentTimeMillis() - skyHanniUpAt < 120L)
-
-    private fun openSpan(graphics: GuiGraphicsExtractor, progress: Float) {
-        insideSpan = true
-        alpha = ((progress - 0.1f) / (0.5f - 0.1f)).coerceIn(0f, 1f)
-
-        if (listRect != null && morphFrom == null) morphFrom = IslandHost.currentAnchor()
-        val baseline = morphFrom
-        if (baseline != null) IslandHost.acquire(IslandUser.TAB)
-
-        val container = listRect?.let {
-            Bounds(
-                it.x - CONTAINER_PADDING, it.y - CONTAINER_PADDING,
-                it.w + CONTAINER_PADDING * 2f, it.h + CONTAINER_PADDING * 2f,
-            )
-        }
-        val shape = if (baseline != null) container?.let { baseline.towards(it, 6f, 0x80000000.toInt(), progress) } else null
-
-        if (shape != null) {
-            val rect = shape.bounds
-            if (!SkyHanniTab.hidesBackground()) {
-                val blurRadius = DynamicIsland.effectiveBlurRadius
-                if (blurRadius > 0f) {
-                    graphics.drawBackdropBlur(
-                        rect.x, rect.y, rect.w, rect.h,
-                        BackdropBlur(
-                            radius = blurRadius,
-                            cornerRadius = shape.radius,
-                        ),
-                    )
-                }
-                graphics.drawRoundedRect(rect.x, rect.y, rect.w, rect.h, shape.background, shape.radius)
-            }
-            IslandHost.publishShape(IslandUser.TAB, shape)
-
-            if (progress < 1f) {
-                val inset = shape.radius * 0.2929f
-                val left = (rect.x + inset).toInt()
-                val top = (rect.y + inset).toInt()
-                val right = (rect.x + rect.w - inset).toInt().coerceAtLeast(left + 1)
-                val bottom = (rect.y + rect.h - inset).toInt().coerceAtLeast(top + 1)
-                graphics.enableScissor(left, top, right, bottom)
-                clipping = true
-            }
-        } else {
-            graphics.pose().pushMatrix()
-            graphics.pose().translate(0f, -4096f)
-            offsetY = 4096f
-        }
-
-        measuring = if (clipping) null else TabBounds()
-    }
 
     private fun setTarget(value: Float) {
         if (target == value) return
@@ -205,7 +248,6 @@ object TabAnimation {
     }
 
     private fun releaseTab() {
-        morphFrom = null
         IslandHost.clearShape(IslandUser.TAB)
         IslandHost.release(IslandUser.TAB)
     }

@@ -58,6 +58,7 @@
     "accessors.BossHealthOverlayAccessor",
     "accessors.CameraAccessor",
     "accessors.FishingHookAccessor",
+    "accessors.HudAccessor",
     "accessors.JoinMultiplayerScreenAccessor",
     "accessors.KeyMappingAccessor",
     "accessors.MultiPlayerGameModeAccessor",

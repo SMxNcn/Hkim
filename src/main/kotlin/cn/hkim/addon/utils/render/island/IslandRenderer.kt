@@ -32,6 +32,8 @@ object IslandRenderer {
     private const val COLLAPSED_WIDTH = 28f
     private const val COLLAPSED_HEIGHT = 16f
 
+    private const val TAB_RADIUS = 6f
+
     private const val SOFT_EDGE_FEATHER = 1f
     private const val SOFT_EDGE_PAD = SOFT_EDGE_FEATHER * 3f
 
@@ -147,6 +149,51 @@ object IslandRenderer {
             alphas.title * reveal, alphas.detail * reveal, alphas.icon * reveal,
             blurRadius,
         )
+    }
+
+    fun renderTab(
+        graphics: GuiGraphicsExtractor,
+        radius: Float,
+        background: Int,
+        animationDurationMs: Long,
+        homeContent: IslandContent?,
+        blurRadius: Float,
+        forcedTopY: Float?,
+        container: Bounds,
+        progress: Float,
+    ): IslandAnchor {
+        this.radius = radius
+        this.background = background
+        this.animationDurationMs = animationDurationMs
+        this.forcedTopY = forcedTopY
+
+        val now = System.currentTimeMillis()
+        lastTickMs = now
+
+        visibleTween.target(1f, now)
+        val geometry = geometry(now, visibleTween.get(now))
+        val base = IslandAnchor(
+            Bounds(geometry.x, geometry.y, geometry.width, geometry.height),
+            geometry.radius,
+            background,
+        )
+        val shape = base.towards(container, TAB_RADIUS, background, progress)
+        IslandHost.publishShape(IslandUser.TAB, shape)
+
+        val content = lastContent ?: homeContent
+        val alphas = content?.let { contentAlphas(now, it) }
+        val fade = (1f - progress).coerceIn(0f, 1f)
+        drawBox(
+            graphics, content,
+            shape.bounds.x, shape.bounds.y, shape.bounds.w, shape.bounds.h,
+            shape.radius, withAlpha(shape.background, geometry.fade),
+            centeredX(geometry.cardWidth),
+            (alphas?.title ?: 0f) * fade * geometry.reveal,
+            (alphas?.detail ?: 0f) * fade * geometry.reveal,
+            (alphas?.icon ?: 0f) * fade * geometry.reveal,
+            blurRadius,
+        )
+        return shape
     }
 
     private fun collapse(homeContent: IslandContent? = null) {

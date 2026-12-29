@@ -70,14 +70,9 @@ public class HudMixin {
     //? if 26.3 {
     @WrapMethod(method = "extractTabList")
     private void hkim$tabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
-        boolean drawCollapsingList = TabAnimation.begin(graphics);
-        TabAnimation.INSTANCE.setForcingListKey(drawCollapsingList);
-        try {
-            original.call(graphics, deltaTracker);
-        } finally {
-            TabAnimation.INSTANCE.setForcingListKey(false);
-            TabAnimation.end(graphics);
-        }
+        if (TabAnimation.shouldSuppressNative()) return;
+        TabAnimation.noteNativeFrame();
+        original.call(graphics, deltaTracker);
     }
     //? }
 }

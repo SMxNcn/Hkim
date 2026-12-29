@@ -398,6 +398,7 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
             val scissor = scissorStack.peek()
             val screenRect = ScreenRectangle(0, 0, window.guiScaledWidth, window.guiScaledHeight)
             val shapeRect = screenRectOf(pose, x.toFloat(), y.toFloat(), width.toFloat(), height.toFloat()) ?: return
+            val panel = floatRectOf(pose, x.toFloat(), y.toFloat(), width.toFloat(), height.toFloat()) ?: return
             val display = visibleShape(scissor, screenRect, shapeRect) ?: return
             val capture = captureRect(shapeRect, backdrop.radius, screenRect) ?: return
             val state = BackdropBlurState(
@@ -405,7 +406,8 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
                 shapeRect,
                 display,
                 backdrop,
-                blurTargetKey(backdrop, cacheKey, nextDrawSlotKey())
+                blurTargetKey(backdrop, cacheKey, nextDrawSlotKey()),
+                panel[0], panel[1], panel[2], panel[3],
             )
             this.guiRenderState.addPicturesInPictureState(state)
         }
@@ -419,6 +421,7 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
             cacheKey: Any?
         ) {
             val shapeRect = screenRectOf(pose, backdrop.x, backdrop.y, backdrop.width, backdrop.height) ?: return
+            val panel = floatRectOf(pose, backdrop.x, backdrop.y, backdrop.width, backdrop.height) ?: return
             val display = visibleShape(scissor, screenRect, shapeRect) ?: return
             val capture = captureRect(shapeRect, backdrop.blur.radius, screenRect) ?: return
             val state = BackdropBlurState(
@@ -426,9 +429,28 @@ class SkikoPIP : PictureInPictureRenderer<SkikoPIP.SkikoRenderState>() {
                 shapeRect,
                 display,
                 backdrop.blur,
-                blurTargetKey(backdrop.blur, cacheKey, slot)
+                blurTargetKey(backdrop.blur, cacheKey, slot),
+                panel[0], panel[1], panel[2], panel[3],
             )
             this.guiRenderState.addPicturesInPictureState(state)
+        }
+
+        private fun floatRectOf(pose: Matrix3x2f, x: Float, y: Float, width: Float, height: Float): FloatArray? {
+            val x1 = x + width
+            val y1 = y + height
+            val m00 = pose.m00(); val m01 = pose.m01()
+            val m10 = pose.m10(); val m11 = pose.m11()
+            val m20 = pose.m20(); val m21 = pose.m21()
+            val ax = m00 * x + m10 * y + m20; val ay = m01 * x + m11 * y + m21
+            val bx = m00 * x1 + m10 * y + m20; val by = m01 * x1 + m11 * y + m21
+            val cx = m00 * x + m10 * y1 + m20; val cy = m01 * x + m11 * y1 + m21
+            val dx = m00 * x1 + m10 * y1 + m20; val dy = m01 * x1 + m11 * y1 + m21
+            val left = minOf(ax, bx, cx, dx)
+            val top = minOf(ay, by, cy, dy)
+            val right = maxOf(ax, bx, cx, dx)
+            val bottom = maxOf(ay, by, cy, dy)
+            if (right <= left || bottom <= top) return null
+            return floatArrayOf(left, top, right, bottom)
         }
 
         private fun visibleShape(scissor: ScreenRectangle?, screenRect: ScreenRectangle, shape: ScreenRectangle): ScreenRectangle? {

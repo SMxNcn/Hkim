@@ -26,7 +26,7 @@ void main() {
     float d = sdRoundRect(p - center, halfSize, r);
     float aa = max(fwidth(d), 0.5);
 
-    float alpha = 1.0 - smoothstep(-aa, 0.0, d);
+    float alpha = 1.0 - smoothstep(-aa * 0.5, aa * 0.5, d);
     vec4 color = texture(Sampler0, texCoord) * alpha;
     if (Tint.a > 0.0) {
         color = Tint * alpha + color * (1.0 - Tint.a);
