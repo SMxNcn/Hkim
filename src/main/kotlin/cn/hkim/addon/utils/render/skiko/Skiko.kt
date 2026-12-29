@@ -9,10 +9,7 @@ import org.joml.Matrix3x2fc
 import java.awt.Color
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.round
-import kotlin.math.sin
+import kotlin.math.*
 
 object Skiko {
     private val typefaces = HashMap<SkikoFont, Typeface>()
@@ -208,6 +205,13 @@ object Skiko {
         val r = radius.toFloat()
         val stroke = thickness.toFloat()
         if (r <= 0f || sweepAngle == 0f || stroke <= 0f) return
+        if (abs(sweepAngle) >= (PI * 2.0).toFloat() - 1e-3f) {
+            withPaint(color, PaintMode.STROKE) {
+                it.strokeWidth = stroke
+                currentCanvas().drawCircle(cx.toFloat(), cy.toFloat(), r, it)
+            }
+            return
+        }
         PathBuilder().use { builder ->
             builder.arcTo(oval(cx.toFloat(), cy.toFloat(), r), degrees(startAngle), degrees(sweepAngle), true)
             builder.detach().use { path ->
@@ -622,6 +626,7 @@ object Skiko {
             .also {
                 it.mode = mode
                 it.isAntiAlias = true
+                it.isDither = true
             }
         block(paint)
     }
