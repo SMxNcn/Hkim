@@ -26,6 +26,8 @@ class SkikoRuntimeImpl : SkikoRuntime {
         val width: Float, val height: Float,
         val clipRadius: Float,
         val backdrop: BackdropBlur?,
+        val cacheKey: Any?,
+        val cacheToken: Int?,
     ) {
         val ops = ArrayList<() -> Unit>()
     }
@@ -43,7 +45,7 @@ class SkikoRuntimeImpl : SkikoRuntime {
     }
 
     override fun beginBatch(graphics: GuiGraphicsExtractor, x: Float, y: Float, width: Float, height: Float, clipRadius: Float) {
-        beginBatchInternal(graphics, x, y, width, height, clipRadius, null)
+        beginBatchInternal(graphics, x, y, width, height, clipRadius, null, null, null)
     }
 
     override fun beginBatch(
@@ -52,17 +54,29 @@ class SkikoRuntimeImpl : SkikoRuntime {
         clipRadius: Float,
         backdrop: BackdropBlur
     ) {
-        beginBatchInternal(graphics, x, y, width, height, clipRadius, backdrop)
+        beginBatchInternal(graphics, x, y, width, height, clipRadius, backdrop, null, null)
+    }
+
+    override fun beginCachedBatch(
+        graphics: GuiGraphicsExtractor,
+        x: Float, y: Float, width: Float, height: Float,
+        cacheKey: Any?,
+        cacheToken: Int?,
+        clipRadius: Float
+    ) {
+        beginBatchInternal(graphics, x, y, width, height, clipRadius, null, cacheKey, cacheToken)
     }
 
     private fun beginBatchInternal(
         graphics: GuiGraphicsExtractor,
         x: Float, y: Float, width: Float, height: Float,
         clipRadius: Float,
-        backdrop: BackdropBlur?
+        backdrop: BackdropBlur?,
+        cacheKey: Any?,
+        cacheToken: Int?
     ) {
         if (batchDepth++ > 0) return
-        batch = Batch(graphics, x, y, width, height, clipRadius, backdrop)
+        batch = Batch(graphics, x, y, width, height, clipRadius, backdrop, cacheKey, cacheToken)
     }
 
     override fun endBatch() {
@@ -76,7 +90,10 @@ class SkikoRuntimeImpl : SkikoRuntime {
         val backdrop = collected.backdrop
             ?.let { it.copy(cornerRadius = it.cornerRadius ?: clip) }
             ?.let { BackdropDraw(it, collected.x, collected.y, collected.width, collected.height) }
-        SkikoPIP.drawSkikoTo(collected.graphics, collected.x, collected.y, collected.width, collected.height, null, null, backdrop) {
+        SkikoPIP.drawSkikoTo(
+            collected.graphics, collected.x, collected.y, collected.width, collected.height,
+            collected.cacheKey, collected.cacheToken, backdrop
+        ) {
             if (clip > 0f) {
                 Skiko.push()
                 Skiko.clipRoundRect(collected.x, collected.y, collected.width, collected.height, clip)

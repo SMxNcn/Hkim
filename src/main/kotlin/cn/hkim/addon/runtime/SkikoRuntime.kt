@@ -22,6 +22,14 @@ interface SkikoRuntime : AutoCloseable {
         backdrop: BackdropBlur
     )
 
+    fun beginCachedBatch(
+        graphics: GuiGraphicsExtractor,
+        x: Float, y: Float, width: Float, height: Float,
+        cacheKey: Any?,
+        cacheToken: Int?,
+        clipRadius: Float = 0f
+    )
+
     fun endBatch()
 
     fun drawBackdropBlur(

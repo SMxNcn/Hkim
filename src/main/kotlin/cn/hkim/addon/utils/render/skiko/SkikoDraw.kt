@@ -58,6 +58,27 @@ object SkikoDraw {
         }
     }
 
+    fun GuiGraphicsExtractor.skikoBatch(
+        x: Float, y: Float,
+        width: Float, height: Float,
+        cacheKey: Any?,
+        cacheToken: Int?,
+        clipRadius: Float = 0f,
+        block: () -> Unit
+    ) {
+        val runtime = Hkim.runtime
+        if (runtime == null) {
+            block()
+            return
+        }
+        runtime.beginCachedBatch(this, x, y, width, height, cacheKey, cacheToken, clipRadius)
+        try {
+            block()
+        } finally {
+            runtime.endBatch()
+        }
+    }
+
     fun GuiGraphicsExtractor.drawBackdropBlur(
         x: Float, y: Float,
         width: Float, height: Float,
