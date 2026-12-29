@@ -1,7 +1,10 @@
 package cn.hkim.addon.gui.screen
 
+//? if 26.4 {
+/*import cn.hkim.addon.utils.mcGuiMouseX
+import cn.hkim.addon.utils.mcGuiMouseY
+*///? }
 import cn.hkim.addon.Hkim
-import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.compat.input.InputCompat
 import cn.hkim.addon.config.ModuleConfig
 import cn.hkim.addon.features.ModuleManager
@@ -11,10 +14,9 @@ import cn.hkim.addon.hud.HudBlurBackground
 import cn.hkim.addon.hud.HudElement
 import cn.hkim.addon.utils.HudUtils.drawHorizontalLine
 import cn.hkim.addon.utils.HudUtils.drawVerticalLine
-//? if 26.4 {
-/*import cn.hkim.addon.utils.mcGuiMouseX
-import cn.hkim.addon.utils.mcGuiMouseY
-*///? }
+import cn.hkim.addon.utils.parseColoredText
+import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawRoundedRect
+import cn.hkim.addon.utils.render.skiko.SkikoDraw.drawSkikoText
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -43,7 +45,7 @@ class HudEditScreen(private val parent: Screen? = null) : Screen(Component.liter
     }
     //? } else {
     /*override fun extractRenderState(graphics: GuiGraphicsExtractor) {
-        renderEditor(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt(), mc.deltaTracker)
+        renderEditor(graphics, mcGuiMouseX.toInt(), mcGuiMouseY.toInt(), Hkim.mc.deltaTracker)
     }
     *///? }
 
@@ -80,33 +82,38 @@ class HudEditScreen(private val parent: Screen? = null) : Screen(Component.liter
         val target = hovered ?: draggingElement
         if (target != null) {
             val displayName = target.name.ifEmpty { target.owner?.name ?: "?" }
-            val lines = listOfNotNull(
-                "§f$displayName§7 §7(${target.owner?.javaClass?.simpleName ?: "?"}) §f${"%.1f".format(target.hudScale)}x",
-                target.desc.takeIf { it.isNotEmpty() }?.let { "§f$it" }
-            )
+            val boldName = "§l$displayName§r"
+            val scaleText = "§f${"%.1f".format(target.hudScale)}x"
+            val lines = if (isShiftDown()) {
+                listOfNotNull(
+                    "§f$boldName§7 §7(${target.owner?.javaClass?.simpleName ?: "?"}) $scaleText",
+                    target.desc.takeIf { it.isNotEmpty() }?.let { "§f$it" }
+                )
+            } else {
+                listOf("§f$boldName $scaleText")
+            }
             var iy = 4f
+            val fontSize = Hkim.mc.font.lineHeight.toFloat()
             for (line in lines) {
-                graphics.text(Hkim.mc.font, line, 4, iy.toInt(), -1, false)
+                graphics.drawSkikoText(parseColoredText(line).component, 4f, iy, fontSize, 0xFFFFFFFF.toInt())
                 iy += Hkim.mc.font.lineHeight + 1f
             }
         }
     }
 
     private fun renderElementOverlay(graphics: GuiGraphicsExtractor, bounds: Bounds, hovered: Boolean = false) {
-        val borderColor = -1
-        val off = 1f
-        val bw = if (hovered) 0.9f else 0.5f
+        if (bounds.w <= 0f || bounds.h <= 0f) return
+        graphics.drawRoundedRect(
+            bounds.x, bounds.y, bounds.w, bounds.h,
+            if (hovered) HOVERED_FILL else IDLE_FILL,
+            0f,
+        )
+    }
 
-        graphics.pose().pushMatrix()
-        graphics.pose().translate(bounds.x - off, bounds.y - off)
-        val w = bounds.w + 2 * off
-        val h = bounds.h + 2 * off
-        val ext = bw / 2f
-        graphics.drawHorizontalLine(0f, 0f, w, borderColor, bw)
-        graphics.drawHorizontalLine(0f, h - bw, w, borderColor, bw)
-        graphics.drawVerticalLine(0f, -ext, h + ext * 2, borderColor, bw)
-        graphics.drawVerticalLine(w - bw, -ext, h + ext * 2, borderColor, bw)
-        graphics.pose().popMatrix()
+    private companion object {
+        // Low-opacity white fills so the element content stays readable.
+        private const val IDLE_FILL = 0x12FFFFFF    // ~7% white
+        private const val HOVERED_FILL = 0x2EFFFFFF // ~18% white
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
