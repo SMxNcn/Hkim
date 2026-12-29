@@ -3,6 +3,7 @@ package cn.hkim.addon.features.impl.ravengard
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.config.settings.BooleanSetting
 import cn.hkim.addon.config.settings.ColorSetting
+import cn.hkim.addon.config.settings.NumberSetting
 import cn.hkim.addon.config.settings.SelectorSetting
 import cn.hkim.addon.events.impl.RenderEvent
 import cn.hkim.addon.features.Category
@@ -25,15 +26,19 @@ object ChestESP : Module("Chest ESP", "Highlights chests and loot bags.") {
     private val color by ColorSetting("Color", "ESP color.", Colors.MINECRAFT_GOLD.rgb)
     private val style by SelectorSetting("Style", "Box style.", listOf("Filled", "Outline", "Filled Outline"), "Outline")
     private val lootBags by BooleanSetting("Include Loot Bags", "Also highlight loot bags.", true)
+    private val range by NumberSetting("Range", "Only highlight containers within this range.", 25f, 0f, 128f, 1f, "m")
 
     @EventHandler
     private fun onExtract(event: RenderEvent.Extract) {
         if (!enabled || !inRavengardInstance) return
         val level = mc.level ?: return
+        val player = mc.player ?: return
+        val maxDistanceSqr = range.toDouble() * range.toDouble()
 
         val boxes = ArrayList<AABB>()
         for (entity in level.entitiesForRendering()) {
             if (entity !is Display.ItemDisplay) continue
+            if (entity.distanceToSqr(player) > maxDistanceSqr) continue
             val kind = containerKind(entity.itemStack.modelPath) ?: continue
             if (!lootBags && kind == "loot_bag") continue
             val box = boxFor(entity)
