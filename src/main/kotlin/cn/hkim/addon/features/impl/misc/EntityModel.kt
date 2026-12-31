@@ -9,17 +9,27 @@ import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
 import cn.hkim.addon.utils.toRadians
 import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.ChatFormatting
+import net.minecraft.client.gui.Font
+import net.minecraft.client.model.HumanoidModel
+import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+import net.minecraft.network.chat.Component
+import net.minecraft.util.LightCoordsUtil
 import org.joml.Quaternionf
+import kotlin.math.cos
+import kotlin.math.sin
 
 @ModuleInfo("entity_model", Category.MISC)
-object EntityModel : Module("Entity Model", "Bounces and spins the models of entities.") {
+object EntityModel : Module("Entity Model", "Customize entities models.") {
     private val targets by DropdownSetting("Targets", "Which entities receive the transforms.")
     private val self by BooleanSetting("Self", "Apply to your own model.", true).depends { targets }
     private val players by BooleanSetting("Players", "Apply to other players.", false).depends { targets }
     private val mobs by BooleanSetting("Mobs", "Apply to all other visible mobs.", false).depends { targets }
 
+    private val sixSeven by BooleanSetting("67", "67 Dance?!", false)
     private val bounce by BooleanSetting("Bounce", "Squash the model against the feet.", true)
     private val spin by BooleanSetting("Spin", "Rotate the model around the world Y axis.", false)
 
@@ -119,6 +129,91 @@ object EntityModel : Module("Entity Model", "Bounces and spins the models of ent
         val p2 = BOUNCE_VALUES[i + 1]
 
         return p1 + (p2 - p1) * t * t * (3f - 2f * t)
+    }
+
+    private const val SIX_SEVEN_PERIOD_MS = 500L
+    private const val SIX_SEVEN_RANGE = 7f
+    private val SIX_SEVEN_VALUES = floatArrayOf(-7f, 0f, 7f, 0f, -7f)
+
+    @JvmStatic
+    fun applyBodyAnimation(state: HumanoidRenderState, model: HumanoidModel<*>) {
+        if (!sixSeven) return
+        val avatar = state as? AvatarRenderState ?: return
+        if (!shouldTransform(avatar)) return
+
+        val value = sixSevenValue()
+        val k = sixSevenFraction(value)
+
+        model.head.zRot = toRadians(value)
+        model.body.zRot = toRadians(-value)
+        model.rightArm.xRot = toRadians(-(105f + (50f - 105f) * k))
+        model.rightArm.zRot = toRadians(30f)
+        model.leftArm.xRot = toRadians(-(50f + (105f - 50f) * k))
+        model.leftArm.zRot = toRadians(-30f)
+    }
+
+    private fun sixSevenValue(): Float {
+        val phase = (System.currentTimeMillis() % SIX_SEVEN_PERIOD_MS).toFloat() / SIX_SEVEN_PERIOD_MS
+        val segments = SIX_SEVEN_VALUES.size - 1
+        val scaled = phase * segments
+        val i = scaled.toInt().coerceAtMost(segments - 1)
+        val t = scaled - i
+        val eased = t * t * (3f - 2f * t)
+        val from = SIX_SEVEN_VALUES[i]
+        val to = SIX_SEVEN_VALUES[i + 1]
+        return from + (to - from) * eased
+    }
+
+    private fun sixSevenFraction(value: Float): Float = ((value + SIX_SEVEN_RANGE) / (SIX_SEVEN_RANGE * 2f)).coerceIn(0f, 1f)
+
+    private fun sixSevenDisplayFraction(): Float {
+        val phase = (System.currentTimeMillis() % SIX_SEVEN_PERIOD_MS).toFloat() / SIX_SEVEN_PERIOD_MS
+        return if (phase < 0.5f) phase * 2f else 2f - phase * 2f
+    }
+
+    private const val SIX_SEVEN_DISPLAY_HEIGHT = 1.9f
+    private const val SIX_SEVEN_DISPLAY_FORWARD = 0.6f
+    private const val SIX_SEVEN_DISPLAY_SIDE = 0.3f
+    private const val SIX_SEVEN_GLYPH_HALF_HEIGHT = 0.1125f // 9 px line height * 0.025 / 2
+
+    private val sixText = Component.literal("6").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+    private val sevenText = Component.literal("7").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+
+    @JvmStatic
+    fun submitBodyDisplay(state: LivingEntityRenderState, poseStack: PoseStack, collector: SubmitNodeCollector) {
+        if (!sixSeven) return
+        val avatar = state as? AvatarRenderState ?: return
+        if (!shouldTransform(avatar)) return
+
+        val k = sixSevenDisplayFraction()
+        val text = if (k < 0.5f) sixText else sevenText
+        val yawRad = toRadians(avatar.bodyRot)
+        val sinYaw = sin(yawRad)
+        val cosYaw = cos(yawRad)
+
+        val side = (1f - 2f * k) * SIX_SEVEN_DISPLAY_SIDE
+        val x = -sinYaw * SIX_SEVEN_DISPLAY_FORWARD - cosYaw * side
+        val y = SIX_SEVEN_DISPLAY_HEIGHT + SIX_SEVEN_GLYPH_HALF_HEIGHT
+        val z = cosYaw * SIX_SEVEN_DISPLAY_FORWARD - sinYaw * side
+
+        poseStack.pushPose()
+        poseStack.translate(x, y, z)
+        poseStack.rotate(Quaternionf().rotateY(-yawRad))
+        val glyphScale = 0.025f
+        poseStack.scale(glyphScale, -glyphScale, glyphScale)
+        collector.submitText(
+            poseStack,
+            -mc.font.width(text) / 2f,
+            6.7f,
+            text.visualOrderText,
+            true,
+            Font.DisplayMode.NORMAL,
+            LightCoordsUtil.FULL_BRIGHT,
+            0xFFFFFFFF.toInt(),
+            0,
+            0,
+        )
+        poseStack.popPose()
     }
 
     override fun onDisable() = resetTransform()

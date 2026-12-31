@@ -32,6 +32,7 @@
     "GuiMixin",
     "GuiRenderStateMixin",
     "HudMixin",
+    "HumanoidModelMixin",
     "KeyboardHandlerMixin",
     "KeyMappingMixin",
     "LavaFogEnvironmentMixin",
