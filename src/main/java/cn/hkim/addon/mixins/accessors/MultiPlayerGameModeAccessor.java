@@ -9,9 +9,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(MultiPlayerGameMode.class)
 public interface MultiPlayerGameModeAccessor {
 
-    @Accessor("destroyProgress")
-    float getDestroyProgress();
-
     @NotNull
     @Accessor("destroyBlockPos")
     BlockPos getDestroyBlockPos();

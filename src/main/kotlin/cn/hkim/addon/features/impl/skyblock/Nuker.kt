@@ -29,8 +29,6 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private val aimSpeed by NumberSetting("Aim Speed", "Aim transition speed.", 0.25f, 0.05f, 1.0f, 0.05f)
     private val aimMode by SelectorSetting("Aim Mode", "Aim mode.", listOf("Normal", "Silent"), "Normal")
     private val preAiming by BooleanSetting("Pre Aiming", "Pingless aiming: estimate the server break from Mining Speed + ping.", false)
-    private val preAimThreshold by NumberSetting("Pre Aim Threshold", "Mining progress required to pre-aim the next target.", 0.9f, 0.1f, 0.99f, 0.05f).depends { preAiming }
-    private val pingGlide by NumberSetting("Ping Glide", "Fraction of estimated server break time.", 0f, 0f, 1f, 0.1f).depends { preAiming }
     private val targetType by SelectorSetting("Nuker Target", "Choose which mineral type to mine.", listOf("Gold", "Mithril", "Gemstones", "Glacite", "Timite"), "Mithril")
 
     // Gold
@@ -55,13 +53,18 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     private val metalUmber by BooleanSetting("Umber", "", false).depends { targetType == 3 }
     private val metalTungsten by BooleanSetting("Tungsten", "", false).depends { targetType == 3 }
 
+    private val displayPingless by BooleanSetting("Display Pingless", "Render the target box with Pingless colors: red = cannot switch, green = can move to next target.", true)
     private val highlightColor by ColorSetting("Highlight Color", "Wireframe color of the target block.", Color(0xFFBC82FC.toInt()).rgb)
     private val toggleKeybind by KeybindSetting("Toggle Keybind", "Toggle Nuker.", InputCompat.KEY_K)
+
+    // Pingless colors mixed with ~30% white to slightly reduce saturation.
+    private val pinglessReadyColor = Color(0xFF4DFF4D.toInt())
+    private val pinglessWaitColor = Color(0xFFFF4D4D.toInt())
 
     private const val SCAN_RADIUS = 5.0
     private const val CLUSTER_RADIUS = 2.0
     private const val CLUSTER_RADIUS_SQ = CLUSTER_RADIUS * CLUSTER_RADIUS
-    private const val PENDING_BREAK_TIMEOUT = 20L  // ticks; bounded hold after a pre-aim clear
+    private const val PENDING_BREAK_TIMEOUT = 10L  // ticks; bounded hold after a pre-aim clear
 
     private val NO_DESTROY_TARGET = BlockPos(-1, -1, -1)
 
@@ -163,29 +166,16 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
             }
         }
 
-        val etaReady = preAiming && targetType != 4 && currentTarget != null && Pingless.update(pingGlide)
+        val etaReady = preAiming && targetType != 4 && currentTarget != null && Pingless.update()
 
         if (preAiming) {
             val aimTarget = currentTarget
-            if (aimTarget != null) {
-                if (etaReady) {
-                    if (Pingless.isReady(player)) {
-                        lastTargetPos = aimTarget
-                        Pingless.reset()
-                        clearTarget()
-                        markPendingBreak(aimTarget, player)
-                    }
-                } else if (Pingless.hasStarted) {
-                    val destroyProgress = (mc.gameMode as MultiPlayerGameModeAccessor?)?.destroyProgress ?: 0f
-                    if (destroyProgress >= preAimThreshold) {
-                        val step = level.getBlockState(aimTarget).getDestroyProgress(player, level, aimTarget)
-                        if (destroyProgress + step >= 1f) {
-                            lastTargetPos = aimTarget
-                            Pingless.reset()
-                            clearTarget()
-                            markPendingBreak(aimTarget, player)
-                        }
-                    }
+            if (aimTarget != null && etaReady && Pingless.isReady(player)) {
+                lastTargetPos = aimTarget
+                Pingless.completeTarget()
+                schedule(1) {
+                    clearTarget()
+                    markPendingBreak(aimTarget, player)
                 }
             }
         }
@@ -284,12 +274,32 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
             return
         }
 
-        val pos = currentTarget ?: return
+        val current = currentTarget
+        val player = mc.player
+        if (current != null) {
+            val color = when {
+                !displayPingless -> Color(highlightColor)
+                player != null && Pingless.isReady(player) -> pinglessReadyColor
+                else -> pinglessWaitColor
+            }
+            drawTargetBox(event, current, color)
+        }
+
+        if (displayPingless) {
+            val lastReady = Pingless.lastReadyTarget()
+            if (lastReady != null && lastReady != current &&
+                mc.level?.getBlockState(lastReady)?.isAir == false
+            ) {
+                drawTargetBox(event, lastReady, pinglessReadyColor)
+            }
+        }
+    }
+
+    private fun drawTargetBox(event: RenderEvent.Extract, pos: BlockPos, color: Color) {
         event.drawWireFrameBox(
             AABB(pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
                 pos.x + 1.0, pos.y + 1.0, pos.z + 1.0),
-            Color(highlightColor),
-            2f, false
+            color, 2f, false
         )
     }
 
@@ -427,6 +437,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         val allowedTypes = resolveAllowedMineralTypes()
         val anchor = lastTargetPos
         val reachSq = player.blockInteractionRange().let { it * it }
+        val pending = pendingBreakPos?.takeIf { player.tickCount.toLong() <= pendingBreakDeadline }
 
         val clusterHighPri = NearestTarget()
         val clusterNormal = NearestTarget()
@@ -434,6 +445,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
         val bestNormal = NearestTarget()
 
         forEachSphereBlock(eyePos) { pos ->
+            if (pos == pending) return@forEachSphereBlock
             val state = level.getBlockState(pos)
             val mineralType = MineralType.fromBlock(state.block) ?: return@forEachSphereBlock
             if (!MineralFilter.isMineralAllowed(mineralType, targetType, ignoreOthers, royalDivan, inDwarvenOnly, allowedTypes = allowedTypes)) return@forEachSphereBlock

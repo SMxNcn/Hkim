@@ -20,7 +20,7 @@ object HitPosHelper {
     private val rng = Random
 
     fun pickHitPos(level: Level, pos: BlockPos, state: BlockState, eyePos: Vec3): Vec3? {
-        val shape = state.getCollisionShape(level, pos, CollisionContext.empty())
+        val shape = state.getShape(level, pos, CollisionContext.empty())
         if (shape.isEmpty) return null
 
         val centre = Vec3(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5)
@@ -44,7 +44,7 @@ object HitPosHelper {
     }
 
     private fun clipToBlock(level: Level, from: Vec3, to: Vec3, targetPos: BlockPos): BlockHitResult? {
-        val ctx = ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())
+        val ctx = ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty())
         val result = level.clip(ctx)
         return result.takeIf { it.type == HitResult.Type.BLOCK && it.blockPos == targetPos }
     }
