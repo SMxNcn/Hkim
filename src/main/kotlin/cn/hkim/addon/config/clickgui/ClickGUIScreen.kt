@@ -95,7 +95,6 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
     private var searchSkikoBox: SkikoEditBox? = null
 
     companion object {
-        private var lastSelectedCategory: Category? = null
         private const val CARD_GAP = 8f
         private const val PANEL_RADIUS = 10f
         private const val SHADOW_FEATHER = 6f
@@ -150,9 +149,7 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
     }
 
     override fun init() {
-        if (selectedCategory != null) {
-            lastSelectedCategory = selectedCategory
-        }
+        if (hasOpened) captureState()
 
         guiX = (mc.window.guiScaledWidth - guiW) / 2f
         guiY = (mc.window.guiScaledHeight - guiH) / 2f
@@ -177,7 +174,7 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
         }
         layoutKey = null
 
-        restoreCategory()
+        restoreState()
 
         activeSkikoEditBox = null
         searchSkikoBox = null
@@ -191,13 +188,14 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
     }
 
     override fun removed() {
-        lastSelectedCategory = selectedCategory
+        deactivateSearchBox()
+        captureState()
 
         IslandHost.clearShape(IslandUser.CLICK_GUI)
         IslandHost.release(IslandUser.CLICK_GUI)
 
         (Setting.activeModalPopup as? ColorSetting)?.closePopup()
-        deactivateSearchBox()
+        SelectorSetting.scrollFocused = null
         activeSkikoEditBox?.defocus()
         activeSkikoEditBox = null
         activeEditBoxSetting = null
@@ -205,8 +203,31 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
         super.removed()
     }
 
+    private fun captureState() {
+        if (!ClickGUI.shouldSaveGuiState()) {
+            ClickGUIState.clear()
+            return
+        }
+        ClickGUIState.category = selectedCategory
+        ClickGUIState.searchQuery = searchQuery
+        ClickGUIState.scrollY = contentScrollY
+        ClickGUIState.expandedCards.clear()
+        for ((id, state) in cardStates) {
+            if (state.isExpanded) ClickGUIState.expandedCards.add(id)
+        }
+    }
+
+    private fun restoreState() {
+        if (ClickGUI.shouldSaveGuiState()) {
+            searchQuery = ClickGUIState.searchQuery
+            contentScrollY = ClickGUIState.scrollY
+            for (id in ClickGUIState.expandedCards) cardStates[id]?.restoreExpanded()
+        }
+        restoreCategory()
+    }
+
     private fun restoreCategory() {
-        selectedCategory = lastSelectedCategory
+        if (ClickGUI.shouldSaveGuiState()) selectedCategory = ClickGUIState.category
         if (selectedCategory != null) {
             highlightYAnim.reset()
             highlightYAnim.from(getIconHighlightY(selectedCategory!!))
@@ -533,9 +554,8 @@ class ClickGUIScreen(private val parent: Screen? = null) : Screen(Component.lite
     }
 
     private fun finishClose() {
-        lastSelectedCategory = selectedCategory
-
         deactivateSearchBox()
+        captureState()
 
         if (activeSkikoEditBox != null) {
             saveActiveEditBoxValue()

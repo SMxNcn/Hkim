@@ -54,8 +54,18 @@ class ModuleCardState(val module: Module) {
             return visible
         }
 
+    val isExpanded: Boolean get() = targetExpanded
+
     val totalHeight: Float
         get() = Theme.CARD_HEIGHT + expandAnim.getValue()
+
+    fun restoreExpanded() {
+        if (visibleSettings.isEmpty()) return
+        targetExpanded = true
+        animatedExpandedHeight = calculateCurrentVisibleHeight() + 8f
+        expandAnim.snapTo(animatedExpandedHeight)
+        openAnim.snapTo(1f)
+    }
 
     fun update(deltaTime: Float) {
         val factor = min(1f, deltaTime * 10f)
