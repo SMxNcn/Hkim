@@ -1,9 +1,12 @@
 package cn.hkim.addon.features.impl.skyblock
 
 import cn.hkim.addon.Hkim.mc
+import cn.hkim.addon.compat.input.InputCompat
 import cn.hkim.addon.config.settings.BooleanSetting
+import cn.hkim.addon.config.settings.NumberSetting
 import cn.hkim.addon.events.impl.GuiEvent
 import cn.hkim.addon.events.impl.MouseButtonEvent
+import cn.hkim.addon.events.impl.TickEvent
 import cn.hkim.addon.features.Category
 import cn.hkim.addon.features.Module
 import cn.hkim.addon.features.ModuleInfo
@@ -12,17 +15,25 @@ import cn.hkim.addon.utils.skyblock.*
 import meteordevelopment.orbit.EventHandler
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.BlockPos
-import cn.hkim.addon.compat.input.InputCompat
-import cn.hkim.addon.config.settings.NumberSetting
+import net.minecraft.world.inventory.AbstractContainerMenu
 
 @ModuleInfo("auto_leap", Category.SKYBLOCK)
 object AutoLeap : Module("Auto Leap", "Auto leap to players in dungeons.") {
     private val ee2Mage by BooleanSetting("Mage EE2", "Set EE2 leap target to Mage.", false)
     private val leapTicks by NumberSetting("Leap Ticks", "Ticks to leap.", 2f, 1f, 4f, 1f, "t")
+    private val noGui by BooleanSetting("No Gui", "Hide GUI while leaping.", false)
 
     private var inLeapGui = false
     private var shouldAutoLeap = false
     private var targetClass: DungeonClass? = null
+
+    private var noGuiSession = false
+    private var noGuiContainerId = -1
+    private var leapRequestedAt = 0L
+
+    init {
+        NoGui.register(this) { screen -> consumeLeapScreen(screen) }
+    }
 
     @EventHandler
     private fun onMouseClick(event: MouseButtonEvent) {
@@ -32,6 +43,8 @@ object AutoLeap : Module("Auto Leap", "Auto leap to players in dungeons.") {
         if (player.mainHandItem.itemId.equalsOneOf("INFINITE_SPIRIT_LEAP", "SPIRIT_LEAP")) {
             targetClass = selectLeapTarget()
             shouldAutoLeap = true
+            leapRequestedAt = System.currentTimeMillis()
+            if (noGui) NoGui.begin(this)
             event.cancel()
             rightClick()
         }
@@ -43,12 +56,54 @@ object AutoLeap : Module("Auto Leap", "Auto leap to players in dungeons.") {
         val chest = (event.screen as? AbstractContainerScreen<*>) ?: return
         inLeapGui = chest.title.string.equalsOneOf("Spirit Leap", "Teleport to Player")
         if (!LocationUtils.inDungeons || !inLeapGui || !shouldAutoLeap) return
-        schedule(leapTicks.toInt()) { performAutoLeap(chest) }
+        schedule(leapTicks.toInt()) { performAutoLeap(chest.menu) }
     }
 
-    private fun performAutoLeap(screen: AbstractContainerScreen<*>) {
+    @EventHandler
+    private fun onTick(event: TickEvent.End) {
+        if (!enabled || !noGui || !shouldAutoLeap || noGuiSession) return
+        if (System.currentTimeMillis() - leapRequestedAt >= 2000L) {
+            shouldAutoLeap = false
+            NoGui.end(this)
+        }
+    }
+
+    override fun onDisable() {
+        shouldAutoLeap = false
+        finishNoGuiSession()
+        NoGui.end(this)
+    }
+
+    private fun consumeLeapScreen(screen: AbstractContainerScreen<*>): Boolean {
+        if (!enabled || !shouldAutoLeap || !LocationUtils.inDungeons) return false
+        if (!screen.title.string.equalsOneOf("Spirit Leap", "Teleport to Player")) return false
+        val player = mc.player ?: return false
+        val menu = player.containerMenu
+        noGuiSession = true
+        noGuiContainerId = menu.containerId
+        InputLock.lock(this, true, true)
+        val target = targetClass?.let { clazz ->
+            DungeonUtils.dungeonTeammates.find { it.clazz == clazz && !it.isDead }
+        }
+        if (target != null) NoGui.setInfo(this, "Auto Leap", "Leaping to ${target.name}")
+        schedule(leapTicks.toInt()) { performAutoLeap(menu) }
+        return true
+    }
+
+    private fun finishNoGuiSession() {
+        if (!noGuiSession) return
+        noGuiSession = false
+        val player = mc.player
+        if (player != null && player.containerMenu.containerId == noGuiContainerId) player.closeContainer()
+        InputLock.unlock(this)
+        NoGui.end(this)
+        noGuiContainerId = -1
+    }
+
+    private fun performAutoLeap(menu: AbstractContainerMenu) {
         if (targetClass == null) {
             shouldAutoLeap = false
+            if (noGuiSession) schedule(2) { finishNoGuiSession() }
             return
         }
 
@@ -58,15 +113,17 @@ object AutoLeap : Module("Auto Leap", "Auto leap to players in dungeons.") {
 
         if (targetPlayer == null) {
             shouldAutoLeap = false
+            if (noGuiSession) schedule(2) { finishNoGuiSession() }
             return
         }
 
         try {
-            leapTo(targetPlayer.name, screen, false)
+            leapTo(targetPlayer.name, menu, false)
             modMessage("Teleporting to ${targetPlayer.name} (${targetClass})")
         } catch (_: Exception) {} finally {
             inLeapGui = false
             shouldAutoLeap = false
+            if (noGuiSession) schedule(2) { finishNoGuiSession() }
         }
     }
 

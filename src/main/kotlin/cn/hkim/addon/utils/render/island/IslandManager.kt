@@ -87,7 +87,7 @@ object IslandHost {
 object IslandQueue {
     const val PRIORITY_FAIL_SAFE = 1000
     const val PRIORITY_MODULE = 300
-    const val PRIORITY_SWAP_INFO = 200
+    const val PRIORITY_NO_GUI_INFO = 200
     const val PRIORITY_MENU_HINT = 100
     const val PRIORITY_DEFAULT = 0
 

@@ -5,9 +5,9 @@ import cn.hkim.addon.events.impl.InputEvent;
 import cn.hkim.addon.events.impl.MouseButtonEvent;
 import cn.hkim.addon.features.impl.misc.FreeCam;
 import cn.hkim.addon.features.impl.misc.RadialMenu;
+import cn.hkim.addon.utils.InputLock;
 import cn.hkim.addon.utils.KeyAction;
 import cn.hkim.addon.utils.rotation.RotationUtils;
-import cn.hkim.addon.utils.ViewLock;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.MouseHandler;
@@ -35,7 +35,7 @@ public class MouseHandlerMixin {
         MouseButtonEvent event = MouseButtonEvent.get(button, keyAction);
         Hkim.EVENT_BUS.post(event);
 
-        if (event.isCancelled()) ci.cancel();
+        if (event.isCancelled() || (InputLock.isClickLocked() && (button == 0 || button == 1))) ci.cancel();
     }
 
     @Redirect(method = "onButton", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;click(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V"))
@@ -48,9 +48,9 @@ public class MouseHandlerMixin {
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void onRadialMenuScroll(long handle, double amountX, double amountY, CallbackInfo ci) {
+    private void hkim$onScroll(long handle, double amountX, double amountY, CallbackInfo ci) {
         if (Hkim.mc.gui.screen() != null) return;
-        if (RadialMenu.onScroll(amountY)) ci.cancel();
+        if (InputLock.isScrollLocked() || RadialMenu.onScroll(amountY)) ci.cancel();
     }
 
     @Inject(method = "turnPlayer", at = @At("HEAD"))
@@ -80,6 +80,6 @@ public class MouseHandlerMixin {
 
     @Unique
     private static boolean isMouseLocked() {
-        return ViewLock.isLocked();
+        return InputLock.isViewLocked();
     }
 }

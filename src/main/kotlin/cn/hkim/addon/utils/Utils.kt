@@ -2,11 +2,9 @@ package cn.hkim.addon.utils
 
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.mixins.accessors.KeyMappingAccessor
-import cn.hkim.addon.utils.skyblock.inventory.SwapHandler
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.SharedConstants
 import net.minecraft.client.KeyMapping
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.core.BlockPos
 //? if 26.4 {
@@ -15,6 +13,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -71,11 +70,11 @@ fun isPositionInArea(corner1: BlockPos, corner2: BlockPos, pos: BlockPos): Boole
             pos.z in minZ..maxZ
 }
 
-fun leapTo(name: String, screenHandler: AbstractContainerScreen<*>, sendMessage: Boolean = true) {
-    val index = screenHandler.menu.slots.subList(11, 16).firstOrNull {
+fun leapTo(name: String, menu: AbstractContainerMenu, sendMessage: Boolean = true) {
+    val index = menu.slots.subList(11, 16).firstOrNull {
         it.item.hoverName.string.substringAfter(' ').equals(name.clean, ignoreCase = true)
     }?.index ?: return
-    mc.player?.clickInventorySlot(index, screenHandler.menu.containerId)
+    mc.player?.clickInventorySlot(index, menu.containerId)
     if (sendMessage) modMessage("Teleport to $name!")
 }
 
@@ -96,12 +95,12 @@ fun romanToInt(s: String): Int {
 fun toRadians(degrees: Float): Float = degrees * (PI / 180f).toFloat()
 
 fun Player.clickInventorySlot(slot: Int, containerId: Int, rightClick: Boolean = false) {
-    if (mc.gui.screen() == null && !SwapHandler.isInSwap) return
+    if (mc.gui.screen() == null && !NoGui.isActive) return
     mc.gameMode?.handleContainerInput(containerId, slot, if (rightClick) 1 else 0, ContainerInput.PICKUP, this)
 }
 
 fun Player.clickPlayerInventorySlot(slot: Int, containerId: Int) {
-    if (mc.gui.screen() == null && !SwapHandler.isInSwap) return
+    if (mc.gui.screen() == null && !NoGui.isActive) return
     val containerSlots = containerMenu.slots.size
     val actualSlot: Int
 

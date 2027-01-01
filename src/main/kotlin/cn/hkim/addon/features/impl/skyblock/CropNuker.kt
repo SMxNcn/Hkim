@@ -2,7 +2,7 @@ package cn.hkim.addon.features.impl.skyblock
 
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.utils.HudUtils.alert
-import cn.hkim.addon.utils.ViewLock
+import cn.hkim.addon.utils.InputLock
 import cn.hkim.addon.utils.holdKey
 import cn.hkim.addon.utils.modMessage
 import cn.hkim.addon.utils.notification.NotificationManager
@@ -37,7 +37,7 @@ object CropNuker {
         currentActionId = startId
         pendingStartId = -1
         lastActionId = -1
-        ViewLock.lock(this)
+        InputLock.lock(this, view = true, move = false)
     }
 
     fun stop() {
@@ -46,7 +46,7 @@ object CropNuker {
         delayTicks = 0
         lastActionId = currentActionId
         resetInput()
-        ViewLock.unlock(this)
+        InputLock.unlock(this)
     }
 
     private fun resolveStartId(waypoints: List<FarmingWaypoints.WaypointData>): Int {

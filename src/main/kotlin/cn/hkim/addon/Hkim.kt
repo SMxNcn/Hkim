@@ -10,6 +10,7 @@ import cn.hkim.addon.features.impl.skyblock.ProtectItem
 import cn.hkim.addon.gui.Background
 import cn.hkim.addon.runtime.BridgeLoader
 import cn.hkim.addon.runtime.SkikoRuntime
+import cn.hkim.addon.utils.NoGui
 import cn.hkim.addon.utils.ServerUtils
 import cn.hkim.addon.utils.TickTasks
 import cn.hkim.addon.utils.ravengard.ArmorDefence
@@ -63,7 +64,7 @@ object Hkim : ClientModInitializer {
 
         EventDispatcher.postEvents()
         RenderBatchManager.init()
-        EventDispatcher.registerListeners(ArmorDefence, CustomEventDispatcher, DungeonUtils, EquipmentCache, FailSafeUtils, InstanceStateTracker, MiningEventTracker, MiningStatsTracker, IrisCompatibility, LocationUtils, Pingless, ServerUtils, TickTasks)
+        EventDispatcher.registerListeners(ArmorDefence, CustomEventDispatcher, DungeonUtils, EquipmentCache, FailSafeUtils, InstanceStateTracker, MiningEventTracker, MiningStatsTracker, IrisCompatibility, LocationUtils, NoGui, Pingless, ServerUtils, TickTasks)
         ModuleManager.initModules()
         ModuleConfig.loadConfig()
         Background.getDefaultBackground()
