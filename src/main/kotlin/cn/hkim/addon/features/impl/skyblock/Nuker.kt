@@ -52,6 +52,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
     // Glacite
     private val metalUmber by BooleanSetting("Umber", "", false).depends { targetType == 3 }
     private val metalTungsten by BooleanSetting("Tungsten", "", false).depends { targetType == 3 }
+    private val metalGlacite by BooleanSetting("Glacite", "", false).depends { targetType == 3 }
 
     private val displayPingless by BooleanSetting("Display Pingless", "Render the target box with Pingless colors: red = cannot switch, green = can move to next target.", true)
     private val highlightColor by ColorSetting("Highlight Color", "Wireframe color of the target block.", Color(0xFFBC82FC.toInt()).rgb)
@@ -488,6 +489,7 @@ object Nuker : Module("Nuker", "Automatically breaks mineral blocks.") {
             3 -> mapOf(
                 MineralType.UMBER to metalUmber,
                 MineralType.TUNGSTEN to metalTungsten,
+                MineralType.GLACITE to metalGlacite,
             )
             4 -> mapOf(
                 MineralType.YOUNGITE to true,

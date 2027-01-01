@@ -280,9 +280,11 @@ object Pingless {
         val pingLeadTicks = minOf(oneWayTicks * PING_LEAD_FACTOR, MAX_PING_LEAD_TICKS)
 
         // Umber/Tungsten/Glacite use a higher strength cap and a lower scale.
+        // Hard gemstones (4000 strength) use a higher scale so they keep their 3-tick.
         // NEED MORE TESTS FOR THESE VALUES.
         val (strengthCap, advanceScale) = when (mineral) {
             MineralType.UMBER, MineralType.TUNGSTEN, MineralType.GLACITE -> 5000 to 0.45f
+            MineralType.JASPER, MineralType.ONYX, MineralType.AQUAMARINE, MineralType.CITRINE, MineralType.PERIDOT -> 4000 to 0.5625f
             else -> 4000 to 0.5f
         }
         val cappedStrength = minOf(strength, strengthCap)

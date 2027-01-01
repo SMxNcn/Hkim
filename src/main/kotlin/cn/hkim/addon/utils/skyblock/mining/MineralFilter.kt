@@ -52,8 +52,9 @@ object MineralFilter {
             }
             3 -> {
                 val isGem = mineralType.category == MineralCategory.GEMSTONES
-                val isGlaciteMetal = mineralType == MineralType.UMBER || mineralType == MineralType.TUNGSTEN
-                if (!isGem && !isGlaciteMetal) return false
+                val isGlaciteTarget = (mineralType == MineralType.UMBER || mineralType == MineralType.TUNGSTEN || mineralType == MineralType.GLACITE) &&
+                    mineralType in allowedTypes
+                if (!isGem && !isGlaciteTarget) return false
                 if (!isGlaciteZoneValid()) return false
             }
             4 -> {
