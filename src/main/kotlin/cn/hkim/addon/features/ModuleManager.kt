@@ -17,7 +17,7 @@ object ModuleManager {
     private val modules = mutableListOf<Module>()
     private var isInitialized = false
     private var hudHookRegistered = false
-    private val hideModules = listOf(ClickGUI, Commissions, DynamicIsland, MainMenuModule, ModuleList, ProtectItem, RadialMenu, RngMeter, Slayer, SwapOptions, Test, TitleManager)
+    private val hideModules = listOf(ClickGUI, Commissions, DynamicIsland, MainMenuModule, ProtectItem, RadialMenu, RngMeter, Slayer, SwapOptions, TitleManager)
 
     fun initOrbit() {
         Hkim.EVENT_BUS.registerLambdaFactory("cn.hkim.addon") { lookupInMethod, klass ->
