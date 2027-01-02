@@ -1,10 +1,9 @@
 package cn.hkim.addon.mixins;
 
 import cn.hkim.addon.compat.tab.TabAnimation;
-import cn.hkim.addon.features.impl.render.CleanView;
 import cn.hkim.addon.features.impl.misc.CustomScoreboard;
+import cn.hkim.addon.features.impl.render.CleanView;
 import cn.hkim.addon.features.impl.skyblock.ItemFeatures;
-import cn.hkim.addon.features.impl.misc.ModuleList;
 import cn.hkim.addon.hud.HudBlurBackground;
 import cn.hkim.addon.utils.ravengard.UtilsKt;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -42,11 +41,6 @@ public class HudMixin {
     @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
     public void onExtractScoreboardSidebar(CallbackInfo ci) {
         if (CustomScoreboard.INSTANCE.getEnabled() && !UtilsKt.getInRavengard()) ci.cancel();
-    }
-
-    @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-    public void onExtractEffects(CallbackInfo ci) {
-        if (ModuleList.INSTANCE.getEnabled()) ci.cancel();
     }
 
     @Redirect(method = "extractCameraOverlays", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
