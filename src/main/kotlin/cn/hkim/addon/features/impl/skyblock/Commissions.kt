@@ -4,6 +4,7 @@ import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.config.settings.BooleanSetting
 import cn.hkim.addon.config.settings.ColorSetting
 import cn.hkim.addon.config.settings.NumberSetting
+import cn.hkim.addon.events.impl.GuiEvent
 import cn.hkim.addon.events.impl.PacketReceiveEvent
 import cn.hkim.addon.events.impl.TickEvent
 import cn.hkim.addon.events.impl.WorldEvent
@@ -28,24 +29,29 @@ import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoBatch
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoCacheToken
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoTextHeight
 import cn.hkim.addon.utils.render.skiko.SkikoDraw.skikoTextWidth
+import cn.hkim.addon.utils.skyblock.mining.CommissionUtils
+import cn.hkim.addon.utils.skyblock.mining.CommissionUtils.Commission
 import meteordevelopment.orbit.EventHandler
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.multiplayer.PlayerInfo
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
-import net.minecraft.world.level.GameType
 import kotlin.math.PI
 import kotlin.math.roundToInt
 
-@ModuleInfo("commissions_hud", Category.SKYBLOCK)
-object CommissionsHUD : Module("Commissions HUD", "Shows your commission progress.") {
-    private val backgroundColor by ColorSetting("Background Color", "HUD background color. Alpha 0 = no color.", 0xC00D0D14.toInt())
-    private val borderEnabled by BooleanSetting("Border", "Draw a border around the background.", true)
-    private val borderColor by ColorSetting("Border Color", "HUD border color.", 0x6655FFFF).depends { borderEnabled }
-    private val borderWidth by NumberSetting("Border Width", "HUD border width.", 1f, 0.5f, 2f, 0.1f).depends { borderEnabled }
-    private val cornerRadius by NumberSetting("Corner Radius", "HUD background corner radius.", 6f, 0f, 16f, 1f)
-    private val backgroundBlur by BooleanSetting("Background Blur", "Apply blur behind the HUD background.", false)
-    private val blurRadius by NumberSetting("Blur Radius", "Blur strength.", 10f, 0f, 20f, 1f).depends { backgroundBlur }
+@ModuleInfo("commissions", Category.SKYBLOCK)
+object Commissions : Module("Commissions", "Mining commissions features.") {
+    private val highlightClaim by BooleanSetting("Highlight Claim", "Highlight claimable commission rewards in the Commissions menu.", true)
+    private val disableNuker by BooleanSetting("Disable Nuker", "Disable Nuker when a commission completes.", false)
+
+    private val hudEnabled by BooleanSetting("HUD", "Show the commissions HUD.", true)
+    private val backgroundColor by ColorSetting("Background Color", "HUD background color. Alpha 0 = no color.", 0xC00D0D14.toInt()).depends { hudEnabled }
+    private val borderEnabled by BooleanSetting("Border", "Draw a border around the background.", true).depends { hudEnabled }
+    private val borderColor by ColorSetting("Border Color", "HUD border color.", 0x6655FFFF).depends { hudEnabled && borderEnabled }
+    private val borderWidth by NumberSetting("Border Width", "HUD border width.", 1f, 0.5f, 2f, 0.1f).depends { hudEnabled && borderEnabled }
+    private val cornerRadius by NumberSetting("Corner Radius", "HUD background corner radius.", 6f, 0f, 16f, 1f).depends { hudEnabled }
+    private val backgroundBlur by BooleanSetting("Background Blur", "Apply blur behind the HUD background.", false).depends { hudEnabled }
+    private val blurRadius by NumberSetting("Blur Radius", "Blur strength.", 10f, 0f, 20f, 1f).depends { hudEnabled && backgroundBlur }
     private val hud by HudElement(
         name = "Commissions",
         desc = "Shows your current mining commissions.",
@@ -53,7 +59,7 @@ object CommissionsHUD : Module("Commissions HUD", "Shows your commission progres
         alignment = HudAlignment.TOP_LEFT,
     ) { graphics ->
         renderHud(graphics)
-    }
+    }.depends { hudEnabled }
 
     private const val TITLE = "Commissions"
     private const val TITLE_SIZE = 8.5f
@@ -76,6 +82,8 @@ object CommissionsHUD : Module("Commissions HUD", "Shows your commission progres
     @Volatile
     private var commissions: List<Commission> = emptyList()
 
+    private var lastDoneNames: Set<String>? = null
+
     @EventHandler
     private fun onPacket(event: PacketReceiveEvent) {
         if (!enabled) return
@@ -88,6 +96,7 @@ object CommissionsHUD : Module("Commissions HUD", "Shows your commission progres
     private fun onWorldLoad(event: WorldEvent.Load) {
         if (!enabled) return
         dirty = true
+        lastDoneNames = null
     }
 
     @EventHandler
@@ -95,57 +104,50 @@ object CommissionsHUD : Module("Commissions HUD", "Shows your commission progres
         if (!enabled) return
         commissions = emptyList()
         dirty = true
+        lastDoneNames = null
     }
 
     @EventHandler
     private fun onTick(event: TickEvent.Start) {
         if (!enabled || !dirty) return
         dirty = false
-        commissions = readCommissions()
+        refreshCommissions()
+    }
+
+    @EventHandler
+    private fun onDrawSlot(event: GuiEvent.DrawSlot) {
+        if (!enabled || !highlightClaim) return
+        val screen = event.screen as? AbstractContainerScreen<*> ?: return
+        if (!CommissionUtils.isCommissionsScreen(screen)) return
+        val slot = event.slot
+        if (!CommissionUtils.isClaimable(slot.item)) return
+        event.graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xFF00FF00.toInt())
     }
 
     override fun onEnable() {
         dirty = true
+        lastDoneNames = null
     }
 
     override fun onDisable() {
         commissions = emptyList()
+        lastDoneNames = null
     }
 
-    private fun readCommissions(): List<Commission> {
-        val lines = (mc.connection?.listedOnlinePlayers ?: return emptyList())
-            .sortedWith(
-                compareBy<PlayerInfo> { -it.tabListOrder }
-                    .thenBy { if (it.gameMode == GameType.SPECTATOR) 1 else 0 }
-                    .thenBy { it.team?.name ?: "" }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.profile.name }
-            )
-            .mapNotNull { it.tabListDisplayName?.string }
-            .filter { it.isNotBlank() }
-
-        val headerIndex = lines.indexOfFirst { it.trim().equals("Commissions:", ignoreCase = true) }
-        if (headerIndex < 0) return emptyList()
-
-        val result = ArrayList<Commission>()
-        for (i in headerIndex + 1 until lines.size) {
-            val raw = lines[i]
-            val trimmed = raw.trim()
-            if (trimmed.isEmpty()) continue
-            if (!raw.startsWith(" ")) break
-            val separator = trimmed.lastIndexOf(": ")
-            if (separator <= 0) continue
-            val name = trimmed.substring(0, separator).trim()
-            if (name.isEmpty()) continue
-            val value = trimmed.substring(separator + 2)
-            if (value.equals("DONE", ignoreCase = true)) {
-                result += Commission(name, 100f, true)
-                continue
-            }
-            if (!value.endsWith("%")) continue
-            val clamped = (value.dropLast(1).toFloatOrNull() ?: continue).coerceIn(0f, 100f)
-            result += Commission(name, clamped, clamped >= 100f)
+    private fun refreshCommissions() {
+        val list = CommissionUtils.readCommissions()
+        if (list == null) {
+            commissions = emptyList()
+            return
         }
-        return result
+        commissions = list
+
+        val doneNames = list.filter { it.done }.map { it.name }.toSet()
+        val previous = lastDoneNames
+        lastDoneNames = doneNames
+        if (previous == null || doneNames.none { it !in previous }) return
+
+        if (disableNuker) Nuker.disable()
     }
 
     private fun renderHud(graphics: GuiGraphicsExtractor): Pair<Float, Float> {
@@ -251,6 +253,4 @@ object CommissionsHUD : Module("Commissions HUD", "Shows your commission progres
 
     private fun progressColor(fraction: Float): Int =
         ColorUtils.hsvToRgb(fraction.coerceIn(0f, 1f) / 3f, 0.67f, 1f)
-
-    private data class Commission(val name: String, val progress: Float, val done: Boolean)
 }

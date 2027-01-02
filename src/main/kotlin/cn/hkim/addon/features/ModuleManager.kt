@@ -3,7 +3,7 @@ package cn.hkim.addon.features
 import cn.hkim.addon.Hkim
 import cn.hkim.addon.Hkim.mc
 import cn.hkim.addon.features.impl.misc.*
-import cn.hkim.addon.features.impl.skyblock.CommissionsHUD
+import cn.hkim.addon.features.impl.skyblock.Commissions
 import cn.hkim.addon.features.impl.skyblock.ProtectItem
 import cn.hkim.addon.features.impl.skyblock.RngMeter
 import cn.hkim.addon.features.impl.skyblock.Slayer
@@ -17,7 +17,7 @@ object ModuleManager {
     private val modules = mutableListOf<Module>()
     private var isInitialized = false
     private var hudHookRegistered = false
-    private val hideModules = listOf(ClickGUI, CommissionsHUD, DynamicIsland, MainMenuModule, ModuleList, ProtectItem, RadialMenu, RngMeter, Slayer, SwapOptions, Test, TitleManager)
+    private val hideModules = listOf(ClickGUI, Commissions, DynamicIsland, MainMenuModule, ModuleList, ProtectItem, RadialMenu, RngMeter, Slayer, SwapOptions, Test, TitleManager)
 
     fun initOrbit() {
         Hkim.EVENT_BUS.registerLambdaFactory("cn.hkim.addon") { lookupInMethod, klass ->
