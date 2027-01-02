@@ -13,6 +13,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
+//? if 26.4 {
+/*import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner
+*///? }
 import net.minecraft.core.component.DataComponents
 import net.minecraft.resources.Identifier
 
@@ -78,14 +81,30 @@ object EquipmentPanelRenderer {
                     null
                 }
                 val style = rarityStyle ?: stack.get(DataComponents.TOOLTIP_STYLE)
+                val lines = Screen.getTooltipFromItem(mc, stack)
+                //? if 26.3 {
                 graphics.setTooltipForNextFrame(
                     mc.font,
-                    Screen.getTooltipFromItem(mc, stack),
+                    lines,
                     stack.tooltipImage,
                     mouseX,
                     mouseY,
                     style,
+                    true,
                 )
+                //? } else {
+                /*graphics.setTooltipForNextFrame(
+                    mc.font,
+                    lines.map { it.visualOrderText },
+                    stack.tooltipImage,
+                    DefaultTooltipPositioner.INSTANCE,
+                    mouseX,
+                    mouseY,
+                    false,
+                    style,
+                    1, // 标题行数，其后加额外间距
+                )
+                *///? }
             }
         }
     }
